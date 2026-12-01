@@ -1,0 +1,12 @@
+{
+  "name": "christmas-game-2026",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node tools/test-data.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.1"
+  }
+}

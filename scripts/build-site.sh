@@ -2,7 +2,8 @@
 # Builds the site into _site/:
 #   index.html  -> _site/index.html     (the advent calendar)
 #   days/NN/    -> _site/NN/index.html  (one game per day, NN = 01..24)
-#   _site/days.js lists the published days and their <title>s for the calendar.
+#   days/NN/cover.{webp,jpg,jpeg,png} -> _site/NN/  (optional picture behind the door)
+#   _site/days.js lists the published days, their <title>s and covers for the calendar.
 # A day with a build.sh is built by running it (after `npm ci` if it has a
 # package-lock.json); it must write days/NN/index.html. A day without a build.sh
 # publishes its committed index.html.
@@ -45,8 +46,17 @@ for dir in days/*/; do
   mkdir -p "_site/$day"
   cp "$built" "_site/$day/index.html"
 
+  cover=''
+  for ext in webp jpg jpeg png; do
+    if [ -f "$dir/cover.$ext" ]; then
+      cp "$dir/cover.$ext" "_site/$day/"
+      cover="$day/cover.$ext"
+      break
+    fi
+  done
+
   title=$(sed -n 's:.*<title>\([^<]*\)</title>.*:\1:p' "_site/$day/index.html" | head -n 1 | sed 's/[\\"]/\\&/g')
-  manifest="$manifest  \"$day\": \"$title\",
+  manifest="$manifest  \"$day\": { \"title\": \"$title\", \"cover\": \"$cover\" },
 "
 done
 

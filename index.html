@@ -152,7 +152,6 @@
       inset 0 0 0 6px var(--c),
       inset 0 0 0 7px rgba(0, 0, 0, .18);
     transform-origin: left center;
-    transition: transform .55s cubic-bezier(.2, .75, .25, 1), filter .3s;
   }
 
   .num {
@@ -179,7 +178,18 @@
   .door--snow .star,
   .door--ochre .star { color: var(--falu); text-shadow: none; }
 
-  /* Behind an open door: a warm lit window with the game's name. */
+  /* Days with a game: a lit tile with the day and the game's name. */
+  .is-open {
+    box-shadow: 0 0 22px rgba(255, 190, 90, .22);
+    transition: transform .3s ease, box-shadow .3s ease;
+  }
+
+  .is-open:hover,
+  .is-open:focus-visible {
+    transform: translateY(-3px);
+    box-shadow: 0 0 30px rgba(255, 190, 90, .42);
+  }
+
   .inside {
     position: absolute;
     inset: 0;
@@ -187,20 +197,47 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6cqi;
-    padding: 8cqi 8cqi 8cqi 16cqi;
+    gap: 4cqi;
+    padding: 8cqi;
+    overflow: hidden;
     border-radius: inherit;
     text-align: center;
     color: #3b1e08;
-    background: radial-gradient(circle at 58% 42%, #fff3d1 0, #ffd27a 32%, #d9852f 72%, #6e3313 100%);
+    background: radial-gradient(circle at 50% 42%, #fff3d1 0, #ffd27a 32%, #d9852f 72%, #6e3313 100%);
+  }
+
+  /* Cream trim, like the doors. */
+  .inside::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 3px var(--cream), inset 0 0 0 4px rgba(0, 0, 0, .25);
+    pointer-events: none;
+  }
+
+  .day {
+    font-size: 7.5cqi;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    opacity: .75;
   }
 
   .title {
     font-family: var(--serif);
     font-weight: 600;
-    font-size: 12.5cqi;
+    font-size: 11cqi;
     line-height: 1.15;
     text-wrap: balance;
+    max-width: 100%;
+    hyphens: auto;
+    overflow-wrap: break-word;
+  }
+
+  .title--long {
+    font-size: 9cqi; /* a single long word still fits on one line */
   }
 
   .play {
@@ -214,24 +251,52 @@
     background: rgba(59, 30, 8, .88);
   }
 
-  /* Doors with a game stand slightly ajar, light leaking out. */
-  .is-open {
-    box-shadow: 0 0 22px rgba(255, 190, 90, .22);
+  /* A cover screenshot fills the tile, with the day and title along the bottom. */
+  .has-shot {
+    justify-content: flex-end;
+    align-items: flex-start;
+    gap: 1.5cqi;
+    padding-bottom: 9cqi;
+    text-align: left;
+    color: var(--cream);
+    background: #120c08;
   }
 
-  .is-open .panel {
-    transform: rotateY(-16deg);
-    box-shadow:
-      inset 0 0 0 3px var(--trim, var(--cream)),
-      inset 0 0 0 6px var(--c),
-      inset 0 0 0 7px rgba(0, 0, 0, .18),
-      5px 0 14px -3px rgba(255, 196, 110, .8);
+  .shot {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .6s cubic-bezier(.2, .75, .25, 1);
   }
 
-  .is-open:hover .panel,
-  .is-open:focus-visible .panel,
-  .is-open.opening .panel {
-    transform: rotateY(-80deg);
+  .is-open:hover .shot,
+  .is-open:focus-visible .shot {
+    transform: scale(1.06);
+  }
+
+  .has-shot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 38%, rgba(8, 12, 20, .92));
+  }
+
+  .is-today .has-shot {
+    padding-bottom: 14cqi; /* room for the "Today" tag */
+  }
+
+  .has-shot .day,
+  .has-shot .title {
+    position: relative;
+    z-index: 1;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+  }
+
+  .has-shot .day {
+    color: var(--glow);
+    opacity: 1;
   }
 
   .door:focus-visible {
@@ -336,7 +401,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .panel { transition: none; }
+    .is-open, .shot { transition: none; }
     .is-locked.rattle .panel { animation: none; }
   }
 </style>
@@ -360,7 +425,7 @@
   </footer>
 </main>
 
-<!-- Written by scripts/build-site.sh: { "01": "<title of days/01>", ... } -->
+<!-- Written by scripts/build-site.sh: { "01": { "title": "<title of days/01>", "cover": "01/cover.webp" }, ... } -->
 <script src="days.js"></script>
 <script>
   const COLORS = ['falu', 'ochre', 'blue', 'sage', 'snow'];
@@ -368,7 +433,6 @@
   const now = new Date();
   const today = now.getMonth() === 11 ? now.getDate() : 0;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const canHover = matchMedia('(hover: hover)');
   // Folder links don't resolve to index.html over file://, so spell it out there.
   const indexSuffix = location.protocol === 'file:' ? 'index.html' : '';
 
@@ -393,28 +457,42 @@
     const i = day - 1;
     const key = String(day).padStart(2, '0');
     const open = Object.hasOwn(days, key);
-    const title = open ? decode(days[key]) || `Day ${day}` : '';
+    const info = open ? days[key] : {};
+    // The tile shows "Day N" itself, so drop a "Day 1:" style prefix from the game's title.
+    const title = open ? decode(info.title || '').replace(/^day\s*\d+\s*[:–—-]\s*/i, '') || `Day ${day}` : '';
 
     const door = el(open ? 'a' : 'span', `door door--${COLORS[i % COLORS.length]} ${open ? 'is-open' : 'is-locked'}`);
     if (day === today) door.classList.add('is-today');
 
     if (open) {
       door.href = `${key}/${indexSuffix}`;
-      door.setAttribute('aria-label', `${day} December: ${title}`);
+      door.setAttribute('aria-label', `Day ${day}: ${title}`);
       const inside = el('span', 'inside');
-      inside.append(el('span', 'title', title), el('span', 'play', 'Play'));
+      const dayLabel = el('span', 'day', `Day ${day}`);
+      const label = el('span', 'title', title);
+      if (Math.max(...title.split(/\s+/).map(word => word.length)) > 12) label.classList.add('title--long');
+      if (info.cover) {
+        const shot = el('img', 'shot');
+        shot.src = info.cover;
+        shot.alt = '';
+        shot.decoding = 'async';
+        inside.classList.add('has-shot');
+        inside.append(shot, dayLabel, label);
+      } else {
+        inside.append(dayLabel, label, el('span', 'play', 'Play'));
+      }
       door.append(inside);
     } else {
-      door.append(el('span', 'sr-only', `${day} December, not open yet`));
+      // Days without a game are a closed door with the number on it.
+      door.append(el('span', 'sr-only', `Day ${day}, not open yet`));
+      const panel = el('span', 'panel');
+      panel.setAttribute('aria-hidden', 'true');
+      const num = el('span', 'num');
+      if (day === 24) num.append(el('span', 'star', '★'));
+      num.append(String(day));
+      panel.append(num);
+      door.append(panel);
     }
-
-    const panel = el('span', 'panel');
-    panel.setAttribute('aria-hidden', 'true');
-    const num = el('span', 'num');
-    if (day === 24) num.append(el('span', 'star', '★'));
-    num.append(String(day));
-    panel.append(num);
-    door.append(panel);
 
     const li = el('li');
     li.append(door);
@@ -427,20 +505,7 @@
       locked.classList.remove('rattle');
       void locked.offsetWidth; // restart the animation
       locked.classList.add('rattle');
-      return;
     }
-    // On touch screens there's no hover, so swing the door open before leaving.
-    const door = e.target.closest('a.door');
-    if (!door || canHover.matches || still.matches) return;
-    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    door.classList.add('opening');
-    setTimeout(() => { location.href = door.href; }, 420);
-  });
-
-  // Coming back via the back button restores the page as it was; close the door again.
-  addEventListener('pageshow', () => {
-    document.querySelectorAll('.opening').forEach(d => d.classList.remove('opening'));
   });
 
   // Gentle snowfall.

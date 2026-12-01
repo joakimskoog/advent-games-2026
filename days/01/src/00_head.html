@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#3c5145">
+<title>Day 1: It's Snow Problem</title>
+<style>
+* { box-sizing: border-box; }
+html, body, main { margin: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; }
+body {
+  --cream: #ffebc8; --gold: #ffce84; --ink: #292c33;
+  --red: #843f37; --fir: #344f46; --grain: #fff0cf08;
+  --grain-lines: repeating-linear-gradient(2deg, transparent 0 4px, var(--grain) 5px 6px, transparent 7px 12px);
+  background: #242b44; color: var(--cream); font: 600 14px Georgia, serif;
+}
+canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+header, #gauges, #bauble-banner, #now-playing, #ramp-hint, #festival, #festival-return, #fatal:not(:empty) {
+  background: var(--grain-lines), var(--paint, var(--fir));
+  border: 1px solid #e1b887;
+  border-radius: 4px 6px 4px 6px;
+  box-shadow: inset 0 0 0 2px #2d251e55, 0 3px #221c2a99;
+}
+header { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); width: max-content; max-width: min(290px, calc(100% - 32px)); padding: 8px 17px 11px; --paint: var(--red); pointer-events: none; }
+header.dismissed { animation: title-fade 1.6s both; }
+@keyframes title-fade { to { opacity: 0; visibility: hidden; } }
+header p { margin: 6px 0 0; font-size: 13px; line-height: 1.25; }
+#bauble-banner small {
+  font: bold 10px/1.25 Georgia, serif; letter-spacing: .15em; color: var(--gold);
+}
+h1, #bauble-banner strong {
+  font: italic bold 35px/.98 'URW Chancery L', 'Bookman Old Style', 'Palatino Linotype', Georgia, serif;
+  text-shadow: 1px 2px #241e2b95;
+}
+h1 { margin: 3px 0 0; }
+h1 .day { display: block; margin-bottom: 4px; font: bold 16px/1.1 Georgia, serif; color: var(--gold); }
+#gauges { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); left: max(16px, env(safe-area-inset-left)); display: grid; gap: 4px; padding: 6px 8px; color: var(--gold); font-size: 11px; pointer-events: none; }
+#bauble-slots { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px 3px; }
+.bauble { position: relative; display: block; width: clamp(9px, 2.65vmin, 14px); aspect-ratio: 1; border-radius: 50%; border: 1px solid #acb7b1; background: #75817c; }
+.bauble::before { content: ''; position: absolute; top: -3px; left: 32%; width: 36%; height: 3px; background: #9ca9a1; border-radius: 1px; }
+.bauble[data-filled], .flying-bauble { border-color: #fff1c2; background: radial-gradient(circle at 32% 28%,#fff8e9 0 9%,transparent 21%), var(--bauble); }
+.bauble[data-filled]::before, .flying-bauble::before { background: #ffd17f; }
+#reward-fx { position: absolute; inset: 0; pointer-events: none; }
+.flying-bauble { position: absolute; width: 17px; box-shadow: 0 0 10px var(--bauble); }
+.touch #gauges { bottom: calc(max(17px, env(safe-area-inset-bottom)) + clamp(94px,23vmin,124px) + 9px); }
+#touch-controls { display: none; }
+#stick { position: absolute; left: max(14px,env(safe-area-inset-left)); bottom: max(17px,env(safe-area-inset-bottom)); width: clamp(94px,23vmin,124px); aspect-ratio: 1; background: radial-gradient(circle,#a8d7d227,#304d4bd9); border: 2px solid #e8cb9e; border-radius: 50%; box-shadow: 0 3px #182c39a8; pointer-events: auto; }
+#stick span { position: absolute; inset: 28%; border-radius: 50%; border: 1px solid #f7ddae; background: radial-gradient(circle at 36% 24%,#9ac3b4,#3d6662); transform: translate(var(--stick-x,0px),var(--stick-y,0px)); pointer-events: none; }
+.touch #touch-controls { display: block; }
+.touch header { top: calc(max(10px, env(safe-area-inset-top)) + 34px); }
+#festival { position: absolute; top: 20%; left: 50%; transform: translateX(-50%); padding: 9px 15px; text-align: center; pointer-events: none; }
+#festival strong, #festival span { display: block; }
+#festival strong { font-size: 25px; color: var(--gold); }
+@media (max-height: 360px) {
+  #festival { top: 28%; width: max-content; max-width: 90vw; }
+}
+#festival-return { position: absolute; top: 38%; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90vw; padding: 5px 9px; text-align: center; pointer-events: none; }
+#bauble-banner { position: absolute; top: 20%; left: 50%; min-width: 172px; transform: translateX(-50%); text-align: center; padding: 9px 16px 12px; --paint: var(--red); pointer-events: none; }
+#bauble-banner small { display: block; margin-bottom: 5px; text-transform: uppercase; }
+#bauble-banner strong { font-size: 28px; }
+.touch .keyboard-instructions, body:not(.touch) .touch-instructions { display: none; }
+#now-playing { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); padding: 5px 8px; font-size: clamp(12px, 2.6vmin, 14px); color: var(--gold); --paint: #5f4335; pointer-events: none; }
+#now-playing::before { content: '♫'; margin-right: 5px; }
+#ramp-hint { position: absolute; transform: translate(-50%, -100%); padding: 4px 8px; color: var(--gold); white-space: nowrap; pointer-events: none; }
+#last-bauble { position: absolute; width: clamp(60px, 18vmin, 96px); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; }
+#last-bauble svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 2px #1b2036); animation: bauble-pulse 1.9s ease-in-out infinite alternate; }
+#last-bauble .direction { transform-origin: 50% 50%; transform-box: view-box; }
+@keyframes bauble-pulse { from { opacity: .45; } to { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { #last-bauble svg { animation: none; opacity: .8; } }
+kbd { display: inline-block; margin-right: 3px; min-width: 16px; padding: 1px 4px; text-align: center; font: bold 10px Georgia, serif; color: #48352d; background: #e8c997; border: 1px solid #ffe3b4; box-shadow: 0 1px #171b22; border-radius: 2px; }
+#fatal:not(:empty) { position: absolute; inset: 40% 15% auto; padding: 1rem; text-align: center; }
+@media (max-width: 600px) {
+  header { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); padding: 6px 11px 8px; }
+  h1 { font-size: 27px; }
+}
+@media (orientation: portrait) {
+  .touch header:not([hidden]) ~ #bauble-banner { top: max(20%, calc(max(10px, env(safe-area-inset-top)) + 173px)); }
+}
+@media (min-width: 601px) and (orientation: landscape) {
+  .touch header { top: max(10px, env(safe-area-inset-top)); }
+}
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <canvas id="yard" aria-label="Isometric snowy village and player-controlled plow"></canvas>
+  <header><h1><span class="day">Day 1:</span> It's Snow Problem</h1><p>Find all 24 Christmas baubles, then bring them to the Christmas tree.</p><p class="keyboard-instructions"><kbd>W</kbd><kbd>S</kbd> Drive / reverse · <kbd>A</kbd><kbd>D</kbd> Steer</p><p class="touch-instructions">Push the stick where you want to go.</p></header>
+  <div id="gauges" aria-label="Bauble collection"><div><b>0/24</b> baubles</div><div id="bauble-slots" aria-hidden="true"></div></div>
+  <div id="bauble-banner" role="status" hidden><small></small><strong></strong></div>
+  <div id="reward-fx" aria-hidden="true"></div>
+  <div id="now-playing" role="status" aria-label="Now playing" hidden></div>
+  <div id="ramp-hint" hidden>Jump the ramp!</div>
+  <div id="last-bauble" role="img" aria-label="Direction to the last Christmas bauble" hidden>
+    <svg viewBox="0 0 96 96" aria-hidden="true">
+      <path d="M41 25V17h14v8" fill="#e4c59b" stroke="#352d3e" stroke-width="2"/>
+      <circle cx="48" cy="48" r="24" fill="#273949" fill-opacity=".82" stroke="#f8d7a1" stroke-width="3"/>
+      <path d="M32 46a17 17 0 0 1 13-14" fill="none" stroke="#f8d7a1" stroke-width="3" stroke-linecap="round" opacity=".72"/>
+      <g class="direction">
+        <path d="m78 36 13 12-13 12-5-5 8-7-8-7z" fill="#ffdda1" stroke="#352d3e" stroke-width="2" stroke-linejoin="round"/>
+      </g>
+    </svg>
+  </div>
+  <div id="festival" role="status" hidden><strong>God Jul!</strong><span>All 24 baubles are home. The square is celebrating!</span></div>
+  <div id="festival-return" role="status" hidden>All 24 baubles found · Drive to the Christmas tree</div>
+  <div id="touch-controls">
+    <div id="stick" aria-label="Drive and steer"><span></span></div>
+  </div>
+  <div id="fatal" role="alert"></div>
+</main>
+<script type="module">

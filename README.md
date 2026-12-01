@@ -46,5 +46,8 @@ Create `days/NN/` with either:
 - a hand-written, committed `index.html`.
 
 The door uses the game's `<title>` as its label and opens once the folder is
-on `main`. Keep each game self-contained in its folder: CI only rebuilds a day
+on `main`. To show a screenshot behind the door, add `cover.webp` (or `.jpg` /
+`.png`) to the folder: portrait 4:5, around 480×600, with the interesting part
+toward the right, because the open door covers the left third. Without a cover,
+the door shows the title on warm light. Keep each game self-contained in its folder: CI only rebuilds a day
 when something in that folder changes.
