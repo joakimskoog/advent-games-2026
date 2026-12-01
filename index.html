@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advent Games 2026</title>
+<meta name="description" content="A new little game behind every door, 1–24 December.">
+<meta name="theme-color" content="#08111e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='4' fill='%239a2f25' stroke='%23f3ead8' stroke-width='2'/%3E%3Cpath d='M16 8l2.2 5 5.3.4-4 3.5 1.2 5.2-4.7-2.8-4.7 2.8 1.2-5.2-4-3.5 5.3-.4z' fill='%23ffd27a'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: dark;
+    --night-top: #08111e;
+    --night-bottom: #182b40;
+    --aurora: rgba(118, 226, 176, .14);
+    --board: #2c4136;
+    --cream: #f3ead8;
+    --cream-soft: rgba(243, 234, 216, .74);
+    --ink: #2a1c12;
+    --glow: #ffd27a;
+    --falu: #9a2f25;
+    --ochre: #b9832f;
+    --blue: #3c5d7e;
+    --sage: #6a8770;
+    --snow: #ece6d8;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { background: var(--night-top); }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    color: var(--cream);
+    font-family: var(--sans);
+    background:
+      radial-gradient(120% 55% at 50% -5%, var(--aurora), transparent 60%),
+      linear-gradient(var(--night-top), var(--night-bottom));
+  }
+
+  #snow {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  main {
+    position: relative;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 48px 16px 32px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .eyebrow {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--glow);
+  }
+
+  h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(38px, 7vw, 64px);
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  .lede {
+    margin: 14px auto 0;
+    max-width: 34ch;
+    color: var(--cream-soft);
+    font-size: 17px;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  /* The calendar board: painted pine with cream trim. */
+  .board {
+    list-style: none;
+    margin: 0;
+    padding: 20px;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    background: var(--board);
+    border-radius: 14px;
+    box-shadow:
+      inset 0 0 0 3px var(--cream),
+      inset 0 0 0 7px var(--board),
+      inset 0 0 0 8px rgba(243, 234, 216, .3),
+      0 24px 60px rgba(0, 0, 0, .45);
+  }
+
+  .board li {
+    container-type: inline-size;
+    position: relative;
+  }
+
+  /* Lift the hovered door so it can swing over its neighbours. */
+  .board li:hover,
+  .board li:focus-within {
+    z-index: 2;
+  }
+
+  .door {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 5;
+    border-radius: 6px;
+    perspective: 700px;
+    color: inherit;
+    text-decoration: none;
+    background: #120c08;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .door--falu { --c: var(--falu); }
+  .door--ochre { --c: var(--ochre); }
+  .door--blue { --c: var(--blue); }
+  .door--sage { --c: var(--sage); }
+  .door--snow { --c: var(--snow); --fg: var(--ink); --trim: var(--falu); }
+
+  .panel {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    border-radius: inherit;
+    color: var(--fg, var(--cream));
+    background:
+      linear-gradient(160deg, rgba(255, 255, 255, .14), transparent 45%, rgba(0, 0, 0, .18)),
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 2px, transparent 2px 7px),
+      var(--c);
+    box-shadow:
+      inset 0 0 0 3px var(--trim, var(--cream)),
+      inset 0 0 0 6px var(--c),
+      inset 0 0 0 7px rgba(0, 0, 0, .18);
+    transform-origin: left center;
+    transition: transform .55s cubic-bezier(.2, .75, .25, 1), filter .3s;
+  }
+
+  .num {
+    display: grid;
+    justify-items: center;
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 40cqi;
+    line-height: 1;
+    font-variant-numeric: lining-nums;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, .18);
+  }
+
+  .door--snow .num { text-shadow: none; }
+
+  /* Christmas Eve gets a star. */
+  .star {
+    font-size: 15cqi;
+    color: var(--glow);
+    margin-bottom: 3cqi;
+    text-shadow: 0 0 6cqi rgba(255, 210, 122, .6);
+  }
+
+  .door--snow .star,
+  .door--ochre .star { color: var(--falu); text-shadow: none; }
+
+  /* Behind an open door: a warm lit window with the game's name. */
+  .inside {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6cqi;
+    padding: 8cqi 8cqi 8cqi 16cqi;
+    border-radius: inherit;
+    text-align: center;
+    color: #3b1e08;
+    background: radial-gradient(circle at 58% 42%, #fff3d1 0, #ffd27a 32%, #d9852f 72%, #6e3313 100%);
+  }
+
+  .title {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 12.5cqi;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  .play {
+    padding: 3cqi 7cqi;
+    border-radius: 999px;
+    font-size: 8.5cqi;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #ffe9b8;
+    background: rgba(59, 30, 8, .88);
+  }
+
+  /* Doors with a game stand slightly ajar, light leaking out. */
+  .is-open {
+    box-shadow: 0 0 22px rgba(255, 190, 90, .22);
+  }
+
+  .is-open .panel {
+    transform: rotateY(-16deg);
+    box-shadow:
+      inset 0 0 0 3px var(--trim, var(--cream)),
+      inset 0 0 0 6px var(--c),
+      inset 0 0 0 7px rgba(0, 0, 0, .18),
+      5px 0 14px -3px rgba(255, 196, 110, .8);
+  }
+
+  .is-open:hover .panel,
+  .is-open:focus-visible .panel,
+  .is-open.opening .panel {
+    transform: rotateY(-80deg);
+  }
+
+  .door:focus-visible {
+    outline: 3px solid var(--glow);
+    outline-offset: 4px;
+  }
+
+  /* Days without a game yet are greyed out. */
+  .door.is-locked {
+    --c: #4b5054;
+    --fg: rgba(243, 234, 216, .5);
+    --trim: rgba(243, 234, 216, .28);
+  }
+
+  .is-locked .num { text-shadow: none; }
+
+  .is-locked .star {
+    color: inherit;
+    text-shadow: none;
+  }
+
+  .is-locked.rattle .panel {
+    animation: rattle .35s ease-in-out;
+  }
+
+  @keyframes rattle {
+    25% { transform: rotateY(-5deg); }
+    60% { transform: rotateY(2deg); }
+  }
+
+  /* Today's door. */
+  .is-today {
+    outline: 2px solid rgba(255, 210, 122, .85);
+    outline-offset: 4px;
+  }
+
+  .is-today::after {
+    content: "Today";
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: 0;
+    transform: translate(-50%, 50%);
+    padding: 1.5cqi 6cqi;
+    border-radius: 999px;
+    font-size: 8.5cqi;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #3b1e08;
+    background: var(--glow);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .dev-note {
+    margin: 0 auto 20px;
+    max-width: 560px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 15px;
+    line-height: 1.5;
+    text-align: center;
+    color: #3b1e08;
+    background: var(--glow);
+  }
+
+  .dev-note code {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  footer {
+    margin-top: 28px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--cream-soft);
+  }
+
+  footer a {
+    color: var(--glow);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 760px) {
+    main { padding-top: 32px; }
+    .board { grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 16px; }
+  }
+
+  @media (max-width: 480px) {
+    header { margin-bottom: 24px; }
+    .lede { font-size: 16px; }
+    .board { grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel { transition: none; }
+    .is-locked.rattle .panel { animation: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<main>
+  <header>
+    <p class="eyebrow">1–24 December</p>
+    <h1>Advent Games 2026</h1>
+    <p class="lede">A new little game behind every door, all the way to Christmas Eve.</p>
+  </header>
+  <p class="dev-note" id="dev-note" hidden>
+    This is the unbuilt template, so every door is shut. Run <code>sh scripts/build-site.sh</code>
+    and open <code>_site/index.html</code> instead.
+  </p>
+  <ul class="board" id="board" aria-label="Advent calendar"></ul>
+  <noscript><p>The calendar needs JavaScript to open its doors.</p></noscript>
+  <footer>
+    <p>Doors open as the games arrive. <a href="https://github.com/joakimskoog/advent-games-2026">Source on GitHub</a></p>
+  </footer>
+</main>
+
+<!-- Written by scripts/build-site.sh: { "01": "<title of days/01>", ... } -->
+<script src="days.js"></script>
+<script>
+  const COLORS = ['falu', 'ochre', 'blue', 'sage', 'snow'];
+  const days = window.ADVENT_DAYS || {};
+  const now = new Date();
+  const today = now.getMonth() === 11 ? now.getDate() : 0;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const canHover = matchMedia('(hover: hover)');
+  // Folder links don't resolve to index.html over file://, so spell it out there.
+  const indexSuffix = location.protocol === 'file:' ? 'index.html' : '';
+
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const decode = html => {
+    const t = document.createElement('textarea');
+    t.innerHTML = html;
+    return t.value;
+  };
+
+  if (!window.ADVENT_DAYS && location.protocol === 'file:') {
+    document.getElementById('dev-note').hidden = false;
+  }
+
+  const board = document.getElementById('board');
+  for (let day = 1; day <= 24; day++) {
+    const i = day - 1;
+    const key = String(day).padStart(2, '0');
+    const open = Object.hasOwn(days, key);
+    const title = open ? decode(days[key]) || `Day ${day}` : '';
+
+    const door = el(open ? 'a' : 'span', `door door--${COLORS[i % COLORS.length]} ${open ? 'is-open' : 'is-locked'}`);
+    if (day === today) door.classList.add('is-today');
+
+    if (open) {
+      door.href = `${key}/${indexSuffix}`;
+      door.setAttribute('aria-label', `${day} December: ${title}`);
+      const inside = el('span', 'inside');
+      inside.append(el('span', 'title', title), el('span', 'play', 'Play'));
+      door.append(inside);
+    } else {
+      door.append(el('span', 'sr-only', `${day} December, not open yet`));
+    }
+
+    const panel = el('span', 'panel');
+    panel.setAttribute('aria-hidden', 'true');
+    const num = el('span', 'num');
+    if (day === 24) num.append(el('span', 'star', '★'));
+    num.append(String(day));
+    panel.append(num);
+    door.append(panel);
+
+    const li = el('li');
+    li.append(door);
+    board.append(li);
+  }
+
+  board.addEventListener('click', e => {
+    const locked = e.target.closest('.is-locked');
+    if (locked) {
+      locked.classList.remove('rattle');
+      void locked.offsetWidth; // restart the animation
+      locked.classList.add('rattle');
+      return;
+    }
+    // On touch screens there's no hover, so swing the door open before leaving.
+    const door = e.target.closest('a.door');
+    if (!door || canHover.matches || still.matches) return;
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    door.classList.add('opening');
+    setTimeout(() => { location.href = door.href; }, 420);
+  });
+
+  // Coming back via the back button restores the page as it was; close the door again.
+  addEventListener('pageshow', () => {
+    document.querySelectorAll('.opening').forEach(d => d.classList.remove('opening'));
+  });
+
+  // Gentle snowfall.
+  const canvas = document.getElementById('snow');
+  const ctx = canvas.getContext('2d');
+  let flakes = [], width = 0, height = 0, last = 0, running = false;
+
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    width = innerWidth;
+    height = innerHeight;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = Math.round(Math.min(140, width * height / 9000));
+    flakes = Array.from({ length: count }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: .6 + Math.random() * 1.8,
+      drift: Math.random() * Math.PI * 2,
+    }));
+    draw(0);
+  }
+
+  function draw(dt) {
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = '#fff';
+    for (const f of flakes) {
+      f.y += (12 + f.r * 16) * dt;
+      f.x += Math.sin(last / 1700 + f.drift) * 10 * dt;
+      if (f.y > height + 4) { f.y = -4; f.x = Math.random() * width; }
+      ctx.globalAlpha = .25 + f.r * .2;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function frame(t) {
+    const dt = last ? Math.min((t - last) / 1000, .1) : 0;
+    last = t;
+    draw(dt);
+    if (running) requestAnimationFrame(frame);
+  }
+
+  function setMotion() {
+    running = !still.matches;
+    last = 0;
+    if (running) requestAnimationFrame(frame);
+  }
+
+  addEventListener('resize', resize);
+  still.addEventListener('change', setMotion);
+  resize();
+  setMotion();
+</script>
+</body>
+</html>

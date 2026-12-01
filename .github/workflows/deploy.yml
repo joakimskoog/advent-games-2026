@@ -1,0 +1,54 @@
+name: Build and deploy games
+
+on:
+  push:
+    branches: [main]
+  pull_request:        # build PRs to catch breakage, but don't deploy them
+  workflow_dispatch:   # "Run workflow" button / `gh workflow run deploy.yml`
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      BUILD_CACHE: .cache
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Restore previous game builds
+        uses: actions/cache@v6
+        with:
+          path: .cache
+          key: games-${{ hashFiles('scripts/build-site.sh') }}-${{ github.run_id }}
+          restore-keys: games-${{ hashFiles('scripts/build-site.sh') }}-
+
+      - run: sh scripts/build-site.sh
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
