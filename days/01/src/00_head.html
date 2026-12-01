@@ -25,6 +25,38 @@ header { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max
 header.dismissed { animation: title-fade 1.6s both; }
 @keyframes title-fade { to { opacity: 0; visibility: hidden; } }
 header p { margin: 6px 0 0; font-size: 13px; line-height: 1.25; }
+.touch-intro {
+  position: fixed; inset: 0; z-index: 2; display: grid; place-items: center;
+  padding: max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right))
+    max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  background: #1b2138a3; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  transition: opacity .45s ease, visibility .45s;
+}
+.touch-intro.leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+.touch-intro header {
+  position: static; width: min(100%,34rem); max-width: none; padding: clamp(15px,4.5vmin,34px);
+  text-align: center; pointer-events: auto;
+}
+.touch-intro.leaving header { pointer-events: none; }
+.touch-intro h1 { font-size: clamp(34px,9vmin,58px); }
+.touch-intro h1 .day { font-size: clamp(17px,4.5vmin,23px); margin-bottom: 8px; }
+.touch-intro header p { margin: 12px auto 0; max-width: 30ch; font-size: clamp(14px,3.9vmin,18px); }
+.touch-intro header .touch-instructions { color: var(--gold); font-size: 14px; }
+#tap-to-start {
+  display: block; margin: 16px auto 0; min-height: 52px; width: min(100%,16rem); padding: 9px 16px;
+  background: var(--grain-lines), #f4cf95; color: #462c28; cursor: pointer; font: bold 22px Georgia, serif;
+  border: 2px solid #ffe8b9; border-radius: 4px 6px 4px 6px;
+  animation: start-pulse 1.8s ease-in-out infinite alternate;
+}
+#tap-to-start:focus-visible { outline: 2px solid var(--cream); outline-offset: 4px; }
+@keyframes start-pulse {
+  from { box-shadow: 0 3px #42262a, 0 0 6px #ffda9155; }
+  to { box-shadow: 0 3px #42262a, 0 0 16px #ffda91b0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .touch-intro { transition: none; }
+  #tap-to-start { animation: none; box-shadow: 0 3px #42262a; }
+}
 #bauble-banner small {
   font: bold 10px/1.25 Georgia, serif; letter-spacing: .15em; color: var(--gold);
 }
@@ -74,7 +106,7 @@ kbd { display: inline-block; margin-right: 3px; min-width: 16px; padding: 1px 4p
   h1 { font-size: 27px; }
 }
 @media (orientation: portrait) {
-  .touch header:not([hidden]) ~ #bauble-banner { top: max(20%, calc(max(10px, env(safe-area-inset-top)) + 173px)); }
+  .touch #start-screen:not(.touch-intro) ~ #bauble-banner { top: max(20%, calc(max(10px, env(safe-area-inset-top)) + 173px)); }
 }
 @media (min-width: 601px) and (orientation: landscape) {
   .touch header { top: max(10px, env(safe-area-inset-top)); }
@@ -85,7 +117,9 @@ kbd { display: inline-block; margin-right: 3px; min-width: 16px; padding: 1px 4p
 <body>
 <main>
   <canvas id="yard" aria-label="Isometric snowy village and player-controlled plow"></canvas>
-  <header><h1><span class="day">Day 1:</span> It's Snow Problem</h1><p>Find all 24 Christmas baubles, then bring them to the Christmas tree.</p><p class="keyboard-instructions"><kbd>W</kbd><kbd>S</kbd> Drive / reverse · <kbd>A</kbd><kbd>D</kbd> Steer</p><p class="touch-instructions">Push the stick where you want to go.</p></header>
+  <div id="start-screen">
+    <header><h1><span class="day">Day 1:</span> It's Snow Problem</h1><p>Find all 24 Christmas baubles, then bring them to the Christmas tree.</p><p class="keyboard-instructions"><kbd>W</kbd><kbd>S</kbd> Drive / reverse · <kbd>A</kbd><kbd>D</kbd> Steer</p><p class="touch-instructions">Push the stick where you want to go.</p><button id="tap-to-start" type="button" hidden>Tap to start</button></header>
+  </div>
   <div id="gauges" aria-label="Bauble collection"><div><b>0/24</b> baubles</div><div id="bauble-slots" aria-hidden="true"></div></div>
   <div id="bauble-banner" role="status" hidden><small></small><strong></strong></div>
   <div id="reward-fx" aria-hidden="true"></div>

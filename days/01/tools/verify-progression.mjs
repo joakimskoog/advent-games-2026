@@ -21,17 +21,28 @@ const ready = p => p.waitForFunction(() => {
 }, null, { timeout: 60_000, polling: 100 });
 const shot = (p,name) => evidence && p.screenshot({path:resolve(evidence,name + '.png')});
 let recorder;
-async function checkIntro(p, viewport, name) {
+async function checkIntro(p, viewport, name, { touch = false } = {}) {
   await p.setViewportSize(viewport);
   assert.equal(await p.title(), designTitle);
   const heading = p.locator('header h1');
   assert.equal(await heading.textContent(), designTitle);
   assert.ok(await heading.getByText('Day 1:', { exact: true }).isVisible());
   assert.ok(await p.locator('header').getByText(designGoal.replace(/\s+/g, ' '), { exact: true }).isVisible());
-  const title = await p.locator('header').boundingBox(), hud = await p.locator('#gauges').boundingBox();
-  assert.ok(title.x + title.width <= hud.x || title.y + title.height <= hud.y ||
-    hud.x + hud.width <= title.x || hud.y + hud.height <= title.y,
-  `intro title does not overlap the HUD at ${viewport.width}×${viewport.height}`);
+  const title = await p.locator('header').boundingBox();
+  if (touch) {
+    assert.deepEqual(await p.locator('#start-screen').boundingBox(), {x:0,y:0,...viewport});
+    const start = p.getByRole('button', {name:'Tap to start'}), cta = await start.boundingBox();
+    assert.ok(title.x >= 0 && title.y >= 0 && title.x + title.width <= viewport.width &&
+      title.y + title.height <= viewport.height, 'the touch title fits inside the viewport');
+    assert.ok(await start.isEnabled() && cta.height >= 48 && cta.x >= title.x && cta.y >= title.y &&
+      cta.x + cta.width <= title.x + title.width && cta.y + cta.height <= title.y + title.height,
+    'the large start button fits inside the touch title card');
+  } else {
+    const hud = await p.locator('#gauges').boundingBox();
+    assert.ok(title.x + title.width <= hud.x || title.y + title.height <= hud.y ||
+      hud.x + hud.width <= title.x || hud.y + hud.height <= title.y,
+    `intro title does not overlap the HUD at ${viewport.width}×${viewport.height}`);
+  }
   await shot(p,name);
 }
 
@@ -125,6 +136,7 @@ try {
   await checkIntro(page,{width:1280,height:720},'desktop-intro');
   assert.ok(await page.locator('#stick').isHidden(), 'desktop keyboard layout hides the touch stick');
   assert.ok(await page.locator('.keyboard-instructions').isVisible());
+  assert.ok(await page.locator('#tap-to-start').isHidden(), 'desktop needs no tap prompt');
   await tick(page, 2700);
   assert.ok(await page.locator('#last-bauble').isHidden(), 'no compass when multiple baubles remain');
   const {tokens: baubles} = await read();
@@ -230,28 +242,73 @@ try {
 
   const phone = await chrome.newContext({...devices['iPhone 13'],offline:true});
   const mobile = await phone.newPage(), cdp = await phone.newCDPSession(mobile);
+  await mobile.addInitScript(() => {
+    Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' } });
+  });
   await mobile.goto(url);
   await ready(mobile);
-  for (const viewport of [{width:320,height:568},{width:390,height:844},{width:844,height:390}]) {
-    await checkIntro(mobile,viewport,`phone-intro-${viewport.width}`);
+  const startScreen = mobile.locator('#start-screen');
+  for (const viewport of [{width:320,height:568},{width:390,height:844},{width:568,height:320},{width:844,height:390}]) {
+    await checkIntro(mobile,viewport,`phone-intro-${viewport.width}`,{touch:true});
     assert.ok(await mobile.locator('.touch-instructions').isVisible());
     assert.equal(await mobile.locator('.touch-instructions').textContent(), 'Push the stick where you want to go.');
+    assert.equal(await mobile.locator('#tap-to-start').textContent(), 'Tap to start');
+    assert.ok(await mobile.locator('#tap-to-start').isVisible());
   }
   await mobile.setViewportSize({width:390,height:844});
-  await tick(mobile,0);
-  await mobile.keyboard.down('KeyW');
-  await mobile.evaluate(() => {
-    const game = window.__dev;
-    for (let i = 0; i < 300 && !game.arcade.revealing; i++) game.fast(1, { draw: false });
-  });
-  await mobile.keyboard.up('KeyW');
-  const pickup = mobile.locator('#bauble-banner');
-  await pickup.waitFor({state:'visible'});
-  await pickup.evaluate(e => Promise.all(e.getAnimations().map(a => a.finished)));
-  const intro = await mobile.locator('header').boundingBox(), pickupBox = await pickup.boundingBox();
-  assert.ok(intro && pickupBox && intro.y + intro.height < pickupBox.y, 'first pickup banner clears the portrait title');
-  await shot(mobile,'phone-first-pickup-390');
   const touch = (type,touchPoints) => cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+  const stickBox = await mobile.locator('#stick').boundingBox();
+  const firstPoint = {x:stickBox.x + stickBox.width / 2,y:stickBox.y + stickBox.height / 2,id:1};
+  assert.equal(await mobile.evaluate(() => window.__dev.music), undefined, 'music waits for a gesture');
+  await tick(mobile,0);
+  await touch('touchStart',[firstPoint]);
+  assert.equal(await mobile.evaluate(() => window.__dev.music), undefined, 'touch start does not attempt to unlock audio');
+  await touch('touchMove',[{...firstPoint,x:firstPoint.x + stickBox.width * .35}]);
+  await tick(mobile,60);
+  assert.equal(await mobile.evaluate(() => window.__dev.state.speed), 0, 'the stick cannot drive before a tap');
+  await mobile.waitForTimeout(550);
+  await touch('touchEnd',[]);
+  assert.equal(await mobile.evaluate(() => window.__dev.music), undefined, 'releasing a held drag does not unlock audio');
+  assert.ok(await mobile.locator('#tap-to-start').isVisible());
+  await touch('touchStart',[firstPoint]);
+  await mobile.waitForTimeout(550);
+  await touch('touchEnd',[]);
+  assert.equal(await mobile.evaluate(() => window.__dev.music), undefined, 'a stationary long press is not a tap');
+  assert.ok(await mobile.locator('#tap-to-start').isVisible());
+  await mobile.evaluate(() => window.__dev.resume());
+  await mobile.touchscreen.tap(firstPoint.x,firstPoint.y);
+  await mobile.locator('#tap-to-start').waitFor({state:'hidden'});
+  assert.ok(await startScreen.isHidden(), 'the start overlay fades away after the tap');
+  await mobile.waitForFunction(() => {
+    const music = window.__dev.music;
+    return music?.active && music.notes > 0 && music.level > .001;
+  }, null, {timeout:20_000,polling:100});
+  assert.equal(await mobile.evaluate(() => navigator.audioSession.type), 'playback');
+  await shot(mobile,'phone-intro-dismissed-390');
+  console.log('Mobile start card: holding or dragging the stick does not start the game; a quick tap starts the carols and enables steering.');
+  const revealing = await mobile.evaluate(async () => {
+    const game = window.__dev;
+    await game.go(1, {policy:{scenario:'plow'}});
+    try {
+      for (let i = 0; i < 300 && !game.arcade.revealing; i++) {
+        const error = game.fast(1, {draw:false});
+        if (error) throw new Error(error);
+      }
+      return game.arcade.revealing;
+    } finally {
+      game.bot.stop();
+    }
+  });
+  assert.ok(revealing, 'the stock plow reaches its first reveal within 300 fixed ticks');
+  const pickup = mobile.locator('#bauble-banner');
+  assert.ok(await pickup.isVisible(), 'the first reveal shows its banner');
+  await pickup.evaluate(e => Promise.all(e.getAnimations().map(a => a.finished)));
+  const pickupBox = await pickup.boundingBox(), pickupHud = await mobile.locator('#gauges').boundingBox();
+  assert.ok(await startScreen.isHidden() && pickupBox && pickupHud && pickupBox.x >= 0 && pickupBox.y >= 0 &&
+    pickupBox.x + pickupBox.width <= 390 && pickupBox.y + pickupBox.height <= pickupHud.y,
+  'the first pickup banner fits above the portrait HUD after the start card is dismissed');
+  await shot(mobile,'phone-first-pickup-390');
+  console.log('Portrait first-pickup banner: reached the reveal in fixed ticks and verified it fits above the HUD.');
   const mobileState = () => mobile.evaluate(() => window.__dev.state);
   for (const viewport of [{width:390,height:664},{width:664,height:390}]) {
     await mobile.setViewportSize(viewport);
@@ -328,14 +385,15 @@ try {
   console.log('The last-bauble compass appeared after 45 seconds, pointed toward the last pickup and cleared on collection; it fit both phone orientations.');
   await page.setViewportSize({width:640,height:281});
   await stage(page,{ x: tree.x + 4, z: tree.z + 4, yaw: 0 },{ collected: baubles.map(t => t.id) });
+  await stepUntil(game => game.festival.active, 'short viewport festival', 480);
   const shortFestival = page.locator('#festival');
-  await shortFestival.waitFor({state:'visible'});
+  assert.ok(await shortFestival.isVisible(), 'the festival card is visible after delivery');
   const card = await shortFestival.boundingBox(), hud = await page.locator('#gauges').boundingBox();
   assert.ok(card.y + card.height < hud.y && card.y + card.height <= 281, 'the festival card clears the HUD at 640×281');
   await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('#festival')).opacity) > .95);
   await shot(page,'festival-short');
   console.log('Tree lights and topper stayed off at 0/24 and during delivery; they switched on at the festival.');
-  console.log('Intro/HUD separation: desktop 1280×720; phone 320×568, 390×844 and 844×390. Festival/HUD separation: 640×281.');
+  console.log('Desktop intro/HUD separation: 1280×720. Touch title fits: 320×568, 390×844, 568×320 and 844×390. Festival/HUD separation: 640×281.');
 } finally {
   if (recorder) recorder.stdin.end('q\n');
   await chrome.close();

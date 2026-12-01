@@ -161,12 +161,43 @@ class Exhaust {
   }
 }
 
-function motorSound() {
-  let audio, master, gain, scrape, low, pulse, player, texture;
+function playbackRoute() {
+  if (navigator.audioSession) {
+    try {
+      navigator.audioSession.type = 'playback';
+      return null;
+    } catch {}
+  }
+  if (!(/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))) return null;
+
+  // One second of silent 8-bit PCM keeps older iOS versions on the media route.
+  const header = atob('UklGRmQfAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAfAAA=');
+  const output = new Audio('data:audio/wav;base64,' + btoa(header + '\x80'.repeat(8000)));
+  output.loop = true;
+  return output;
+}
+
+function motorSound(onRunning) {
+  const Context = window.AudioContext || window.webkitAudioContext;
+  let audio, route, master, gain, scrape, low, pulse, player, texture;
+  function notifyRunning() {
+    if (audio.state === 'running') onRunning();
+  }
+  function resume() {
+    if (!audio || document.hidden) return;
+    if (route?.paused) route.play().catch(() => {});
+    if (audio.state === 'suspended' || audio.state === 'interrupted') audio.resume().catch(() => {});
+  }
   return {
+    supported: Boolean(Context),
     start() {
+      if (!Context || document.hidden) return;
+      const unlock = audio?.state !== 'running';
       if (!audio) {
-        audio = new AudioContext();
+        route = playbackRoute();
+        audio = new Context();
+        audio.addEventListener('statechange', notifyRunning);
         master = audio.createDynamicsCompressor();
         master.threshold.value = -8;
         master.ratio.value = 12;
@@ -192,7 +223,18 @@ function motorSound() {
         scrape = audio.createGain(); scrape.gain.value = 0;
         noise.connect(filter); filter.connect(scrape); scrape.connect(gain); noise.start();
       }
-      if (audio.state === 'suspended') audio.resume().catch(() => {});
+      resume();
+      if (unlock) {
+        const silent = audio.createBufferSource();
+        silent.buffer = audio.createBuffer(1, 1, audio.sampleRate);
+        silent.connect(audio.destination);
+        silent.start();
+      }
+      notifyRunning();
+    },
+    visibility() {
+      if (document.hidden) route?.pause();
+      else resume();
     },
     music(audible, festive) { return player?.tick(audible && !document.hidden,festive); },
     get musicState() { return player?.state; },
@@ -276,7 +318,7 @@ function startGame() {
   const breakables = obstacles.filter(o => o.kind);
   const layout = solids.concat(breakables);
   const loot = new BaubleCollection(scene, snow, layout);
-  const weather = new Snowfall(scene), exhaust = new Exhaust(scene), audio = motorSound();
+  const weather = new Snowfall(scene), exhaust = new Exhaust(scene), audio = motorSound(enableStick);
   const focus = new THREE.Vector3(), aim = new THREE.Vector3(), mark = new THREE.Vector3();
   const nowPlaying = get('now-playing'), rampHint = get('ramp-hint');
   const fx = get('reward-fx'), gauges = get('gauges'), banner = get('bauble-banner');
@@ -303,10 +345,6 @@ function startGame() {
   const keys = new Set(), input = { throttle: 0, steer: 0 };
   const touch = { x: 0, y: 0 };
   const controls = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']);
-
-  function startSound() {
-    audio.start();
-  }
 
   function renderCollection() {
     gauges.querySelector('b').textContent = `${filled.size}/${slots.length}`;
@@ -483,7 +521,7 @@ function startGame() {
   addEventListener('keydown', event => {
     if (!controls.has(event.code)) return;
     event.preventDefault();
-    startSound();
+    audio.start();
     keys.add(event.code);
   });
   addEventListener('keyup', event => keys.delete(event.code));
@@ -493,10 +531,51 @@ function startGame() {
     releaseTouch();
     audio.tick(p, 0, false);
     audio.music(false);
+    audio.visibility();
   });
-  get('yard').addEventListener('pointerdown', startSound);
+  const hasTouch = navigator.maxTouchPoints || matchMedia('(pointer: coarse)').matches;
+  const startScreen = get('start-screen'), tapPrompt = get('tap-to-start');
   const stick = get('stick');
-  let stickPointer;
+  let awaitingTap = Boolean(hasTouch && audio.supported);
+  let stickPointer, tap = true;
+  const tapEvents = new AbortController();
+  function enableStick() {
+    if (!awaitingTap) return;
+    awaitingTap = false;
+    startScreen.classList.add('leaving');
+    tapPrompt.disabled = true;
+    tapEvents.abort();
+  }
+  if (hasTouch) document.body.classList.add('touch');
+  if (awaitingTap) {
+    startScreen.classList.add('touch-intro');
+    tapPrompt.hidden = false;
+    let press;
+    const options = { capture: true, signal: tapEvents.signal };
+    document.addEventListener('pointerdown', event => {
+      if (!event.isPrimary) { press = undefined; return; }
+      tap = event.pointerType === 'mouse';
+      press = tap ? undefined : event;
+    }, options);
+    function checkTap(event) {
+      if (event.pointerId === press?.pointerId &&
+        Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) > 12) press = undefined;
+    }
+    document.addEventListener('pointermove', checkTap, options);
+    document.addEventListener('pointerup', event => {
+      checkTap(event);
+      if (event.pointerId !== press?.pointerId) return;
+      tap = event.timeStamp - press.timeStamp < 500;
+      press = undefined;
+    }, options);
+    document.addEventListener('pointercancel', () => { press = undefined; }, options);
+  }
+  document.addEventListener('click', event => {
+    if (awaitingTap && !tap && event.detail !== 0) return;
+    tap = false;
+    audio.start();
+  }, true);
+  document.addEventListener('touchend', () => { if (!awaitingTap || tap) audio.start(); }, true);
   function releaseTouch() {
     stickPointer = undefined;
     touch.x = touch.y = 0;
@@ -513,9 +592,9 @@ function startGame() {
     stick.style.setProperty('--stick-x',`${x / scale * radius}px`);
     stick.style.setProperty('--stick-y',`${y / scale * radius}px`);
   }
+  stick.addEventListener('touchstart', () => { if (!awaitingTap) audio.start(); }, { passive: true });
   stick.addEventListener('pointerdown',event => {
-    if (stickPointer !== undefined) return;
-    startSound();
+    if (awaitingTap || stickPointer !== undefined) return;
     stickPointer = event.pointerId;
     stick.setPointerCapture(stickPointer);
     moveStick(event);
@@ -524,10 +603,10 @@ function startGame() {
   for (const type of ['pointerup','pointercancel','lostpointercapture']) {
     stick.addEventListener(type,event => {
       if (event.pointerId !== stickPointer) return;
+      if (type === 'pointerup') audio.start();
       releaseTouch();
     });
   }
-  if (navigator.maxTouchPoints || matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
 
   function readInput() {
     input.throttle = Number(keys.has('KeyW') || keys.has('ArrowUp')) - Number(keys.has('KeyS') || keys.has('ArrowDown'));
@@ -789,7 +868,7 @@ function startGame() {
     const pose = at === '23' ? { x: -25, z: -25, yaw: 0 }
       : { x: startX, z: startZ, yaw: Math.atan2(treeSpot.x - startX, treeSpot.z - startZ) };
     window.__dev.stage(pose, { collected: loot.tokens.filter(t => at === '24' || t.id !== 4).map(t => t.id) });
-    titleCard.hidden = true;
+    titleCard.hidden = !awaitingTap;
   }
   // __dev end
   requestAnimationFrame(frame);
