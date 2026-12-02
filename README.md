@@ -49,5 +49,14 @@ The door uses the game's `<title>` as its label and opens once the folder is
 on `main`. To show a screenshot behind the door, add `cover.webp` (or `.jpg` /
 `.png`) to the folder: portrait 4:5, around 480×600, with the interesting part
 toward the right, because the open door covers the left third. Without a cover,
-the door shows the title on warm light. Keep each game self-contained in its folder: CI only rebuilds a day
-when something in that folder changes.
+the door shows the title on warm light.
+
+Shared links to a day show a preview with the game's title and its cover. For
+a bigger preview, add `share.jpg` (or `.png` / `.webp`): landscape, 1200×630;
+JPEG or PNG works in more apps than WebP. The preview text is the game's
+`<meta name="description">` when it has one. A game that writes its own `og:`
+tags keeps them. A `share.*` next to the root `index.html` is the calendar's
+preview picture. The build writes these tags, so they only exist in `_site/`.
+
+Keep each game self-contained in its folder: CI only rebuilds a day when
+something in that folder changes.
