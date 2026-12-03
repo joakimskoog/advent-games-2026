@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f4eee0">
+<link rel="icon" href="data:,">
+<title>Day 3: Hide and Sleigh</title>
+<style>
+  html, body { margin: 0; position: fixed; inset: 0; background: #f4eee0; overflow: hidden; touch-action: none; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; color: #4a3829; }
+  #gl { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #gl.drag { cursor: grabbing; }
+  #card { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    padding: calc(20px + env(safe-area-inset-top, 0px)) 22px calc(20px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box;
+    background: radial-gradient(ellipse at 50% 45%, rgba(246,240,226,.9) 0%, rgba(244,238,224,.82) 55%, rgba(236,226,204,.7) 100%); transition: opacity .5s; }
+  #card.hide { opacity: 0; pointer-events: none; }
+  #card .page { max-width: 34em; border: 2px solid rgba(90,69,53,.55); outline: 1px solid rgba(90,69,53,.35); outline-offset: 5px; border-radius: 6px;
+    padding: clamp(16px, 4vmin, 34px) clamp(18px, 5vmin, 44px); background: rgba(250,246,236,.82); box-shadow: 0 10px 40px rgba(90,69,53,.18); }
+  #card .day { font-size: clamp(14px, 3.4vmin, 20px); letter-spacing: .3em; text-transform: uppercase; margin: 0 0 4px; color: #8a4a3a; }
+  #card h1 { font-size: clamp(32px, 8.6vmin, 66px); font-weight: 600; font-style: italic; line-height: 1.05; margin: 0 0 14px; color: #3f2f22; }
+  #card .goal { font-size: clamp(17px, 3.9vmin, 23px); line-height: 1.4; margin: 0 0 12px; }
+  #card .ctl { font-size: clamp(16px, 3.7vmin, 21px); line-height: 1.45; margin: 0 0 20px; color: #6b5442; }
+  #card .ctl b { color: #8a4a3a; font-weight: 600; }
+  #card button { font: inherit; font-size: clamp(24px, 6.4vmin, 36px); font-weight: 600; font-style: italic; color: #fbf6ea; background: #a8483a; border: 0; border-radius: 999px;
+    padding: .5em 1.6em; box-shadow: 0 6px 22px rgba(168,72,58,.35), inset 0 -3px 0 rgba(0,0,0,.15); cursor: pointer; touch-action: manipulation; }
+  #card button:active { transform: scale(.96); }
+  @media (max-height: 460px) { #card .goal { margin-bottom: 6px; } #card .ctl { margin-bottom: 10px; } #card h1 { margin-bottom: 6px; } }
+  #hud { position: fixed; z-index: 3; left: calc(12px + env(safe-area-inset-left, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); pointer-events: none;
+    font-size: clamp(16px, 3.6vmin, 21px); font-weight: 600; font-style: italic; padding: .25em .7em; border-radius: 999px;
+    background: rgba(250,246,236,.86); box-shadow: 0 2px 10px rgba(90,69,53,.18); opacity: 0; transition: opacity .5s, transform .15s; transform-origin: left center; }
+  #hud.on { opacity: 1; }
+  #hud { display: flex; align-items: center; gap: .5em; }
+  .bells { display: inline-flex; gap: .12em; }
+  .bell { width: 1em; height: 1.1em; fill: rgba(250,246,236,.4); stroke: #8b7461; stroke-width: 1.5; }
+  .bell.on { fill: #d0a045; stroke: #7a5426; }
+  #turn { position: fixed; inset: 0; z-index: 6; perspective: 240vw; visibility: hidden; pointer-events: none; }
+  #turn.on { visibility: visible; pointer-events: auto; }
+  #turn .leaf { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; box-sizing: border-box;
+    padding: calc(20px + env(safe-area-inset-top, 0px)) 22px calc(20px + env(safe-area-inset-bottom, 0px));
+    background: radial-gradient(ellipse at 50% 45%, #f8f3e6 0%, #f2eadb 60%, #e6d9bd 100%); transform-origin: left center; transform: rotateY(-112deg);
+    backface-visibility: hidden; transition: transform .9s cubic-bezier(.5,.05,.35,1), box-shadow .9s; box-shadow: 0 0 0 rgba(60,40,20,0); }
+  #turn.out { pointer-events: none; }
+  #turn.in .leaf { transform: rotateY(0deg); box-shadow: 18px 0 60px rgba(60,40,20,.25); }
+  #turn.out .leaf { transform: rotateY(-112deg); box-shadow: 40px 0 80px rgba(60,40,20,.35); }
+  #turn .page { max-width: 30em; border: 2px solid rgba(90,69,53,.55); outline: 1px solid rgba(90,69,53,.35); outline-offset: 5px; border-radius: 6px;
+    padding: clamp(16px, 4vmin, 34px) clamp(18px, 5vmin, 44px); background: rgba(250,246,236,.7); }
+  #turn .day { font-size: clamp(14px, 3.4vmin, 20px); letter-spacing: .3em; text-transform: uppercase; margin: 0 0 4px; color: #8a4a3a; }
+  #turn h2 { font-size: clamp(30px, 8vmin, 58px); font-weight: 600; font-style: italic; line-height: 1.05; margin: 0 0 10px; color: #3f2f22; }
+  #turn .bells { font-size: clamp(22px, 5vmin, 32px); margin: 0 0 10px; }
+  #turn .goal { font-size: clamp(17px, 3.9vmin, 23px); line-height: 1.4; margin: 0 0 18px; }
+  #turn button { font: inherit; font-size: clamp(24px, 6.4vmin, 36px); font-weight: 600; font-style: italic; color: #fbf6ea; background: #a8483a; border: 0; border-radius: 999px;
+    padding: .5em 1.6em; box-shadow: 0 6px 22px rgba(168,72,58,.35), inset 0 -3px 0 rgba(0,0,0,.15); cursor: pointer; touch-action: manipulation; }
+  #turn button:active { transform: scale(.96); }
+  /* the last card: the night picture shows through, with the results on a page of their own */
+  #turn.end .leaf { background: radial-gradient(ellipse at 50% 50%, rgba(20,26,56,.15) 0%, rgba(20,26,56,.55) 100%); }
+  #turn.end .page { background: rgba(250,246,236,.94); box-shadow: 0 10px 40px rgba(10,14,40,.45); }
+  #safe { position: fixed; inset: 0; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+  #robinMark { position: fixed; z-index: 3; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; will-change: transform; pointer-events: none; opacity: 0; transition: opacity .3s;
+    border-radius: 50%; background: radial-gradient(circle at 56% 66%, #d0703f 0 30%, transparent 31%), radial-gradient(circle at 50% 50%, #7a5a40 0 46%, transparent 47%), rgba(250,246,236,.92);
+    box-shadow: 0 2px 10px rgba(90,69,53,.3); }
+  #robinMark i { position: absolute; inset: 0; }
+  #robinMark i::after { content: ''; position: absolute; right: -11px; top: 50%; margin-top: -7px; border: 7px solid transparent; border-left: 10px solid #a8483a; }
+  #hud.bump { transform: scale(1.15); }
+  #toast { position: fixed; z-index: 3; left: 50%; top: calc(16% + env(safe-area-inset-top, 0px)); transform: translateX(-50%); pointer-events: none; text-align: center;
+    font-size: clamp(20px, 5vmin, 30px); font-weight: 600; font-style: italic; line-height: 1.3; width: max-content; max-width: calc(100vw - 40px); box-sizing: border-box;
+    padding: .35em .9em; border-radius: 14px; background: rgba(250,246,236,.92); box-shadow: 0 4px 18px rgba(90,69,53,.22); opacity: 0; transition: opacity .35s; }
+  .bubble { position: fixed; z-index: 2; left: 0; top: 0; pointer-events: none; white-space: nowrap; font-size: clamp(14px, 3.5vmin, 18px); font-style: italic; font-weight: 600;
+    padding: .25em .65em; border-radius: 12px; background: #fbf7ec; border: 1.5px solid rgba(90,69,53,.6); color: #4a3829; transform: translate(-50%, -100%); opacity: 0; transition: opacity .2s; }
+  .bubble::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 10px; height: 10px; margin-left: -5px; background: #fbf7ec;
+    border-right: 1.5px solid rgba(90,69,53,.6); border-bottom: 1.5px solid rgba(90,69,53,.6); transform: rotate(45deg); }
+  .bubble.santa { background: #fff3e6; color: #8a2f24; font-size: clamp(16px, 4vmin, 21px); }
+  .bubble.santa::after { background: #fff3e6; }
+  #sheet { position: fixed; inset: 0; z-index: 4; pointer-events: none; display: none; }
+  #sheet div { position: absolute; transform: translateX(-50%); font-size: 13px; font-style: italic; white-space: nowrap; }
+  #fatal { position: fixed; left: 0; right: 0; top: 40%; z-index: 9; display: none; text-align: center; font-size: 18px; padding: 0 24px; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud"><span id="pg"></span><span class="bells" id="bells"></span></div>
+<div id="robinMark"><i></i></div>
+<div id="safe"></div>
+<div id="toast"></div>
+<div id="bubbles"></div>
+<div id="sheet"></div>
+<div id="card">
+  <div class="page">
+    <p class="day">Day 3</p>
+    <h1>Hide and Sleigh</h1>
+    <p class="goal" id="goal">Santa has slipped off into the storybook, and the reindeer can't leave without him. Find him on every page!</p>
+    <p class="ctl" id="ctl"><b>Drag</b> to look around · <b>wheel</b> or <b>Q</b>/<b>E</b> to zoom · <b>click</b> to poke</p>
+    <button id="go">Click to start</button>
+  </div>
+</div>
+<div id="turn"><div class="leaf"><div class="page">
+  <p class="day" id="tPage"></p>
+  <h2 id="tName"></h2>
+  <div class="bells" id="tBells"></div>
+  <p class="goal" id="tIntro"></p>
+  <button id="tGo">Read on</button>
+</div></div></div>
+<div id="fatal"></div>
+<script>
+'use strict';
