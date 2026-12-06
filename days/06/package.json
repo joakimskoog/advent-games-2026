@@ -1,0 +1,15 @@
+{
+  "name": "mergy-christmas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/build.mjs && node tools/test.mjs",
+    "smoke": "node tools/smoke.mjs",
+    "trailer": "node tools/build.mjs && node tools/trailer.mjs",
+    "cover": "node tools/build.mjs && node tools/cover.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}
