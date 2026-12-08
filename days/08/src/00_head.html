@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b1030">
+<link rel="icon" href="data:,">
+<title>Day 8: Ho Ho Hold the Line</title>
+<meta name="claude:search" content="A Christmas lane-battle strategy game in code-drawn pixel art. Command Santa's army of elves, snowmen and reindeer down one snowy lane, earn candy canes, call in Santa himself and topple Jack Frost's ice workshop in a burst of presents and fireworks. Plays with keys, mouse or touch.">
+<style>
+  html, body { margin: 0; position: fixed; inset: 0; background: #0b1030; overflow: hidden; touch-action: none; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: #fff6e6; }
+  #gl { position: fixed; left: 0; top: 0; display: block; }
+  canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; }
+  #fatal { position: fixed; left: 0; right: 0; top: 40%; z-index: 20; display: none; text-align: center; font-size: 18px; padding: 12px 24px; background: #300; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; z-index: 2; pointer-events: none; display: none; }
+  body.play #hud { display: block; }
+  body.over #dock, body.over #tip { display: none; }
+  .panel { background: rgba(12,10,40,.72); border-radius: 12px; box-shadow: 0 0 0 2px rgba(26,16,48,.9), inset 0 -3px 0 rgba(0,0,0,.25); text-shadow: 0 2px 0 #140a24; }
+  #top { position: absolute; left: calc(10px + env(safe-area-inset-left, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); top: calc(8px + env(safe-area-inset-top, 0px));
+    display: flex; justify-content: space-between; gap: 10px; }
+  .base { width: min(30vw, 290px); padding: 5px 10px 7px; }
+  .base .n { font-size: clamp(13px, 2.6vmin, 17px); font-weight: 700; letter-spacing: .04em; display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; }
+  .base .n i { font-style: normal; font-variant-numeric: tabular-nums; opacity: .9; }
+  .bar { height: 12px; border-radius: 6px; background: #241838; margin-top: 4px; overflow: hidden; box-shadow: inset 0 2px 0 rgba(0,0,0,.35); }
+  .bar b { display: block; height: 100%; transform-origin: 0 50%; will-change: transform; }
+  #youB b { background: linear-gradient(#ff6b5e, #d8323c 55%, #a0202c); }
+  #foeB { text-align: right; }
+  #foeB .bar b { background: linear-gradient(#d9fbff, #79c8f0 55%, #3f7fd0); transform-origin: 100% 50%; }
+  #youB .n { color: #ffd9a8; } #foeB .n { color: #c9f4ff; flex-direction: row-reverse; }
+  .base.hit { animation: shake .3s; }
+  @keyframes shake { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+
+  /* bottom dock: candy, three unit buttons, the cannon, Santa */
+  #dock { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: flex-end; gap: 10px; pointer-events: none; }
+  #candy { display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; align-self: center; min-width: 4.2em; }
+  #candy canvas { width: 26px; height: 34px; }
+  #candyV { font-size: clamp(24px, 5vmin, 34px); font-weight: 800; font-variant-numeric: tabular-nums; color: #ffe7a0; line-height: 1; }
+  #candy.gain #candyV { color: #fff; }
+  .ub { pointer-events: auto; position: relative; width: clamp(96px, 15vmin, 128px); height: clamp(84px, 13.5vmin, 112px); border: 0; border-radius: 16px; padding: 0; cursor: pointer;
+    font: inherit; color: #fff6e6; background: linear-gradient(#3a2a68, #241a48); box-shadow: 0 0 0 3px #1a1030, inset 0 -5px 0 rgba(0,0,0,.3), inset 0 2px 0 rgba(255,255,255,.12);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; overflow: hidden; touch-action: manipulation; }
+  .ub canvas { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); height: 56%; }
+  .ub .nm { position: relative; font-size: clamp(13px, 2.4vmin, 16px); font-weight: 700; line-height: 1.1; text-shadow: 0 2px 0 #140a24; }
+  .ub .ct { position: relative; font-size: clamp(15px, 2.9vmin, 19px); font-weight: 800; color: #ffe7a0; margin-bottom: 6px; text-shadow: 0 2px 0 #140a24; font-variant-numeric: tabular-nums; }
+  .ub .ct::before { content: ''; display: inline-block; width: 6px; height: 12px; margin-right: 4px; border-radius: 3px 3px 1px 1px; background: repeating-linear-gradient(160deg, #fff 0 3px, #e8303a 3px 6px); vertical-align: -1px; }
+  .ub .key { position: absolute; left: 7px; top: 6px; width: 20px; height: 20px; border-radius: 6px; background: rgba(255,255,255,.16); font-size: 14px; font-weight: 800; line-height: 20px; text-align: center; }
+  body.touch .ub .key, body.touch #santa .key { display: none; }
+  .ub .cd { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: rgba(10,6,30,.62); transform-origin: 50% 100%; transform: scaleY(0); will-change: transform; }
+  .ub.poor { background: linear-gradient(#2c2346, #1c1534); } .ub.poor canvas { opacity: .5; filter: saturate(.4); } .ub.poor .ct { color: #ff8a8a; }
+  .ub.go { animation: press .18s; }
+  .ub.no { animation: nope .25s; }
+  @keyframes press { 40% { transform: scale(.93); } }
+  @keyframes nope { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  .ub.elf { box-shadow: 0 0 0 3px #1a1030, inset 0 -5px 0 rgba(0,0,0,.3), inset 0 3px 0 #3fbf68; }
+  .ub.snowman { box-shadow: 0 0 0 3px #1a1030, inset 0 -5px 0 rgba(0,0,0,.3), inset 0 3px 0 #e6eeff; }
+  .ub.reindeer { box-shadow: 0 0 0 3px #1a1030, inset 0 -5px 0 rgba(0,0,0,.3), inset 0 3px 0 #e8505a; }
+  .ub.cannon { width: clamp(80px, 12vmin, 104px); background: linear-gradient(#4a3424, #2c1e1a); box-shadow: 0 0 0 3px #1a1030, inset 0 -5px 0 rgba(0,0,0,.3), inset 0 3px 0 #ffcc4d; }
+  .ub.cannon canvas { top: 14%; height: 40%; }
+  .ub.cannon.poor { background: linear-gradient(#33261e, #221816); }
+  .ub.cannon.max { background: linear-gradient(#2e2a3a, #1e1a2a); } .ub.cannon.max .ct { color: #b8a8d8; } .ub.cannon.max .ct::before { display: none; } .ub.cannon.max canvas { opacity: .6; }
+
+  #santa { pointer-events: auto; position: relative; width: clamp(70px, 11vmin, 92px); height: clamp(84px, 13.5vmin, 112px); border: 0; border-radius: 16px; padding: 0; font: inherit; color: #ffe6dc;
+    background: #1c1838; box-shadow: 0 0 0 3px #1a1030, inset 0 -5px 0 rgba(0,0,0,.3); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; overflow: hidden; touch-action: manipulation; cursor: default; }
+  #santa .fill { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; transform-origin: 50% 100%; transform: scaleY(0); background: linear-gradient(#ff8a6e, #b8243a); opacity: .5; will-change: transform; }
+  #santa canvas { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); height: 52%; }
+  #santa .nm { position: relative; font-size: clamp(12px, 2.2vmin, 15px); font-weight: 700; margin-bottom: 8px; text-shadow: 0 2px 0 #140a24; }
+  #santa .key { position: absolute; left: 6px; top: 6px; font-size: 11px; font-weight: 800; padding: 2px 5px; border-radius: 6px; background: rgba(255,255,255,.16); display: none; }
+  #santa.ready { cursor: pointer; width: clamp(110px, 17vmin, 150px); background: linear-gradient(#ff8a6e, #d8323c 55%, #8e1c2b); color: #fff6e6;
+    box-shadow: 0 0 0 3px #1a1030, 0 0 26px rgba(255,204,77,.75), inset 0 -5px 0 rgba(0,0,0,.25); animation: glow 1s infinite alternate; }
+  #santa.ready .nm { color: #fff6e6; text-shadow: 0 2px 0 #5a0f1e; font-size: clamp(15px, 2.8vmin, 19px); font-weight: 800; }
+  #santa.ready .fill { display: none; } #santa.ready .key { display: block; color: #5a0f1e; background: rgba(255,240,200,.7); }
+  #santa.on { background: linear-gradient(#6a2a3e, #3a1830); animation: none; }
+  @keyframes glow { to { box-shadow: 0 0 0 3px #1a1030, 0 0 40px rgba(255,204,77,1), inset 0 -5px 0 rgba(0,0,0,.25); transform: translateY(-3px); } }
+
+  /* phones in portrait: candy, cannon and Santa sit above the three big buttons */
+  @media (orientation: portrait) {
+    #top { flex-wrap: nowrap; } .base { width: auto; flex: 1; }
+    #dock { left: calc(10px + env(safe-area-inset-left, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); transform: none; justify-content: center; gap: 8px; }
+    .ub { flex: 1; max-width: 132px; height: 108px; }
+    .ub canvas { height: 58%; }
+    #candy { position: absolute; left: 0; bottom: calc(100% + 10px); box-sizing: border-box; width: 98px; height: 56px; }
+    .ub.cannon { position: absolute; left: 106px; bottom: calc(100% + 10px); width: 104px; height: 56px; max-width: none; flex: none; flex-direction: row; justify-content: flex-start; padding-left: 40px; box-sizing: border-box; }
+    .ub.cannon canvas { left: 8px; top: 50%; transform: translateY(-50%); height: 22px; }
+    .ub.cannon .nm { position: absolute; left: 42px; top: 8px; font-size: 13px; } .ub.cannon .ct { position: absolute; left: 42px; bottom: 4px; margin: 0; font-size: 16px; }
+    #santa { position: absolute; right: 0; bottom: calc(100% + 10px); height: 56px; flex-direction: row; justify-content: center; gap: 6px; }
+    #santa canvas { position: relative; left: auto; top: auto; transform: none; height: 40px; }
+    #santa .nm { margin: 0; }
+    #santa { width: auto; min-width: 110px; max-width: calc(100% - 222px); padding: 0 10px; box-sizing: border-box; }
+    #santa.ready { width: calc(100% - 218px); max-width: 200px; height: 68px; }
+    #santa.ready canvas { height: 48px; }
+    #santa.ready .nm { font-size: 18px; }
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    .ub { width: 104px; height: 78px; border-radius: 14px; } .ub.cannon { width: 84px; } .ub .nm { font-size: 13px; } .ub .ct { font-size: 15px; margin-bottom: 4px; }
+    #santa { height: 78px; width: 70px; } #santa.ready { width: 120px; }
+    .base { padding: 3px 9px 5px; } .base .n { font-size: 13px; } .bar { height: 9px; margin-top: 3px; }
+    #candy canvas { width: 20px; height: 26px; } #candyV { font-size: 24px; }
+  }
+
+  #banner { position: fixed; left: 0; right: 0; top: 24%; z-index: 3; text-align: center; pointer-events: none; opacity: 0; transform: scale(.85); transition: opacity .35s, transform .35s; padding: 0 16px; }
+  #banner.on { opacity: 1; transform: none; }
+  #banner .t { display: inline-block; font-size: clamp(24px, 6.2vmin, 46px); font-weight: 800; letter-spacing: .02em; padding: .16em .7em; border-radius: 14px; line-height: 1.15;
+    background: rgba(12,10,40,.72); box-shadow: 0 0 0 3px #1a1030; text-shadow: 0 3px 0 #140a24; }
+  #banner .s { display: block; margin-top: 6px; font-size: clamp(15px, 3.4vmin, 21px); font-weight: 700; color: #e8dcff; text-shadow: 0 2px 0 #140a24, 0 0 10px #140a24; }
+  #banner.frost .t { color: #bff4ff; } #banner.warm .t { color: #ffe08a; } #banner.santa .t { color: #fff6e6; background: linear-gradient(#ff8a6e, #c42a3a); }
+  #tip { position: fixed; left: 0; right: 0; z-index: 3; bottom: calc(132px + env(safe-area-inset-bottom, 0px)); text-align: center; pointer-events: none; font-size: clamp(15px, 3.2vmin, 19px); font-weight: 700;
+    color: #fff6e6; text-shadow: 0 2px 0 #140a24, 0 0 8px #140a24; opacity: 0; transition: opacity .3s; padding: 0 16px; }
+  #tip.on { opacity: 1; }
+  @media (orientation: portrait) { #tip { bottom: calc(196px + env(safe-area-inset-bottom, 0px)); } }
+  @media (orientation: landscape) and (max-height: 500px) { #tip { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); } #banner { top: 20%; } }
+
+  /* ---------- cards ---------- */
+  .cardx { position: fixed; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; text-align: center; overflow: auto;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 18px calc(14px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box;
+    background: radial-gradient(ellipse at 50% 45%, rgba(20,16,60,.62) 0%, rgba(8,6,26,.88) 78%); transition: opacity .6s; }
+  .cardx.hide { opacity: 0; pointer-events: none; }
+  .page { max-width: 36em; }
+  .day { font-size: clamp(15px, 3.4vmin, 21px); letter-spacing: .42em; text-transform: uppercase; margin: 0 0 4px; color: #ffcc4d; font-weight: 700; }
+  #card h1 { margin: 0 0 12px; line-height: .95; font-weight: 900; font-size: clamp(42px, 10.5vmin, 88px); letter-spacing: .01em; color: #fff6e6;
+    text-shadow: 0 4px 0 #8e1c2b, 0 8px 0 #1a1030, 0 0 30px rgba(127,246,255,.35); text-wrap: balance; }
+  .goal { font-size: clamp(17px, 4vmin, 23px); line-height: 1.35; margin: 0 0 12px; }
+  .rps { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: clamp(15px, 3.4vmin, 19px); font-weight: 700; margin: 0 0 10px; color: #e8dcff; }
+  .rps span { white-space: nowrap; } .rps b { color: #ffcc4d; }
+  .ctl { font-size: clamp(16px, 3.6vmin, 20px); line-height: 1.45; margin: 0 0 6px; color: #e8dcff; }
+  .ctl b { color: #ffcc4d; }
+  .snd { font-size: clamp(14px, 3.1vmin, 17px); margin: 0 0 16px; color: #b8a8d8; }
+  .cardx button { font: inherit; font-size: clamp(24px, 6vmin, 36px); font-weight: 800; color: #1a1030; background: #ffcc4d; border: 0; border-radius: 999px;
+    padding: .45em 1.6em; box-shadow: 0 0 30px rgba(255,204,77,.45), inset 0 -5px 0 rgba(0,0,0,.2); cursor: pointer; touch-action: manipulation; }
+  .cardx button:active { transform: scale(.96); }
+  @media (max-height: 470px) { #card h1 { font-size: clamp(32px, 11vmin, 56px); margin-bottom: 6px; } .goal { font-size: 16px; margin-bottom: 6px; } .rps { font-size: 14px; margin-bottom: 4px; } .ctl { font-size: 15px; line-height: 1.3; } .snd { margin-bottom: 8px; font-size: 13px; } .cardx button { font-size: 24px; } }
+  #res h2 { font-weight: 900; font-size: clamp(36px, 9vmin, 66px); margin: 0 0 8px; line-height: 1; color: #fff6e6; text-shadow: 0 4px 0 #8e1c2b, 0 8px 0 #1a1030; }
+  #res.lose h2 { text-shadow: 0 4px 0 #3f7fd0, 0 8px 0 #1a1030; }
+  #res .sub { font-size: clamp(17px, 4vmin, 23px); margin: 0 0 12px; color: #e8dcff; }
+  #res table { margin: 0 auto 16px; border-collapse: collapse; font-size: clamp(17px, 3.9vmin, 22px); }
+  #res td { padding: .12em .55em; text-align: left; color: #e8dcff; } #res td + td { text-align: right; color: #fff6e6; font-weight: 800; font-variant-numeric: tabular-nums; }
+  #res .stars { font-size: clamp(22px, 5vmin, 32px); color: #ffcc4d; margin: 0 0 10px; font-weight: 800; letter-spacing: .1em; }
+  #res { background: radial-gradient(ellipse at 50% 50%, rgba(20,16,60,.55) 0%, rgba(8,6,26,.72) 80%); }
+  @media (max-height: 470px) { #res h2 { font-size: 34px; } #res .sub { font-size: 16px; margin-bottom: 6px; } #res table { font-size: 15px; margin-bottom: 8px; } #res .stars { margin-bottom: 4px; font-size: 20px; } }
+  #perf { position: fixed; z-index: 9; left: 8px; top: 50%; display: none; font: 12px/1.3 monospace; background: rgba(0,0,0,.6); padding: 4px 8px; color: #9f9; pointer-events: none; }
+  #perf.on { display: block; }
+</style>
+</head>
+<body class="card">
+<canvas id="gl"></canvas>
+<div id="hud">
+  <div id="top">
+    <div class="panel base" id="youB"><div class="n"><span>Santa's Workshop</span><i id="youV">500</i></div><div class="bar"><b id="youF"></b></div></div>
+    <div class="panel base" id="foeB"><div class="n"><span>Frost Workshop</span><i id="foeV">500</i></div><div class="bar"><b id="foeF"></b></div></div>
+  </div>
+  <div id="dock">
+    <div class="panel" id="candy"><canvas class="px" id="candyI" width="7" height="9"></canvas><span id="candyV">50</span></div>
+    <button class="ub elf" id="b_elf" data-u="elf"><span class="key">1</span><canvas class="px"></canvas><span class="nm">Elf</span><span class="ct">15</span><span class="cd"></span></button>
+    <button class="ub snowman" id="b_snowman" data-u="snowman"><span class="key">2</span><canvas class="px"></canvas><span class="nm">Snowman</span><span class="ct">30</span><span class="cd"></span></button>
+    <button class="ub reindeer" id="b_reindeer" data-u="reindeer"><span class="key">3</span><canvas class="px"></canvas><span class="nm">Reindeer</span><span class="ct">45</span><span class="cd"></span></button>
+    <button class="ub cannon" id="b_cannon"><span class="key">4</span><canvas class="px"></canvas><span class="nm">Cannon</span><span class="ct" id="cannonC">70</span></button>
+    <button id="santa"><span class="fill"></span><span class="key">Space</span><canvas class="px" id="santaI" width="9" height="9"></canvas><span class="nm" id="santaN">Santa 0%</span></button>
+  </div>
+</div>
+<div id="banner"><span class="t" id="bannerT"></span><span class="s" id="bannerS"></span></div>
+<div id="tip"></div>
+<div class="cardx" id="card">
+  <div class="page">
+    <p class="day">Day 8</p>
+    <h1>Ho Ho Hold the Line</h1>
+    <p class="goal">Jack Frost wants Christmas on ice. Send Santa's army down the lane and knock down his Frost Workshop before he freezes yours.</p>
+    <p class="rps"><span><b>Elves</b> chop Snowmen</span><span><b>Snowmen</b> pelt Reindeer</span><span><b>Reindeer</b> trample Elves</span></p>
+    <p class="ctl" id="ctl"></p>
+    <p class="snd">Units march on their own: you pick what and when. Best with sound on.</p>
+    <button id="go">Click to start</button>
+  </div>
+</div>
+<div class="cardx hide" id="res">
+  <div class="page">
+    <p class="day" id="resD">Day 8 · Victory</p>
+    <h2 id="resT">Merry Christmas!</h2>
+    <p class="sub" id="resS"></p>
+    <p class="stars" id="resStars"></p>
+    <table id="resTab"></table>
+    <button id="again">Battle again</button>
+  </div>
+</div>
+<div id="perf"></div>
+<div id="fatal"></div>
+<script>
+'use strict';
