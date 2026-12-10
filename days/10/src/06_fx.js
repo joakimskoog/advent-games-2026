@@ -37,9 +37,11 @@ function poof(x, y, n = 6, c = WHITE, size = 3) {
 }
 function flash(x, y, size, c, life = 0.2) { part({ k: 'glow', x, y, life, c, s: size, add: true }); }
 function pop(text, x, y, c = WHITE, k = 2, life = 1.1) {
-  for (const q of POPS) if (q.t < 0.5 && Math.abs(q.y - y) < 8 * k && Math.abs(q.x - x) < 40) y = q.y - 7 * k;
-  if (POPS.length < 12) POPS.push({ text, x, y, vy: -14, t: 0, life, c, k });
+  for (const q of POPS) if (q.t < 0.5 && q.life - q.t > 0.2 && Math.abs(q.y - y) < 8 * k && Math.abs(q.x - x) < 40) y = q.y - 7 * k;
+  if (POPS.length < 12) POPS.push({ text, x, y, vy: -14, t: 0, life, c, k, fade: 0.3 });
 }
+// a new match's words replace the last one's: quick pairs would otherwise stack two wide names over each other
+function cutPops() { for (const q of POPS) if (q.t < q.life - 0.15) { q.life = q.t + 0.15; q.fade = 0.15; } }
 
 // ---- ornaments flying from a matched card to the tree: start at the card's centre, end at the icon's slot
 function mote(icon, card, slot, delay = 0) { MOTES.push({ icon, card, slot, t: -delay, dur: 0.75, trail: 0 }); }
@@ -120,7 +122,7 @@ function drawText(str, x, y, c = WHITE, k = 1) {
 }
 function drawPops() {
   for (const q of POPS) {
-    const a = q.t < q.life - 0.3 ? 1 : sat((q.life - q.t) / 0.3), s = q.t < 0.12 ? 0.7 + q.t / 0.12 * 0.3 : 1;
+    const a = q.t < q.life - q.fade ? 1 : sat((q.life - q.t) / q.fade), s = q.t < 0.12 ? 0.7 + q.t / 0.12 * 0.3 : 1;
     const k = q.k, w = textW(q.text, k), x = clamp(q.x, w / 2 + 2, R.Vw - w / 2 - 2);
     drawText(q.text, x, q.y - (1 - s) * 6, scaleA(q.c, a), k);
   }

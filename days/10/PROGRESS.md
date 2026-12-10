@@ -37,4 +37,8 @@ Chill: nobody can lose and every round ends in the lit tree; stars reward memory
 
 **Fixed along the way:** a payoff loop that skipped a strand; a match glow that flashed while the card was still turning; the flip and turn-back sounds sharing one sound slot; the mitten reading as a Santa hat (now a thumb with a clear notch and a ribbed cuff); a key press in the same frame as a miss's turn-back being swallowed.
 
+**Trailer:** `npm run trailer`, 8.9 s, filmed by the game in headless Chrome (tab capture plus its own audio graph, MediaRecorder, no ffmpeg): 16:9 1920x1080, square 1200x1200, vertical 1080x1920. Three quick pairs (gingerbread, stocking, present) fly to the tree with their lines of Jingle Bells; the last one starts the real payoff, the cleared board becomes the "Day 10 / Jingle Match" title card while the strands switch on beside it, the star bursts at 7.4 s, then a fade to black. `trailer-check`: about 30 fps, no frame held over 100 ms, sound peak 0.75-0.78.
+
+**Fixed while filming it:** two quick matches stacked their wide name pops on top of each other; a new match now fades the last one's words out first.
+
 **Next:** play it on a real iPhone (sound after the tap, 60 fps, thumb reach in portrait); listen to the pair phrases and the payoff at real speed with sound on.

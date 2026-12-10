@@ -4,8 +4,10 @@
 //   ?at=last  one pair left                ?at=win   the last pair is found: the payoff   ?at=results  straight to the results
 //   ?at=sheet every card face up and the tree fully decorated and lit (the locked art reference)
 //   ?at=miss  a miss showing               ?side=land|port   force a layout
+//   ?trailer=1  the self-recording trailer (src/10_trailer_dev.js; &dry=1 plays it unrecorded)
 window.devHook = () => {
   window.dev = { G, B, V, LAY, R, SPR, TREE, PARTS, flip, hideOpen, startGame, restartGame, beginPayoff, showResults, matchUpTo };
+  if (PARAMS.has('trailer')) return setupTrailer();
   if (PARAMS.has('fast')) G.fast = clamp(+PARAMS.get('fast'), 0.1, 16);
   const at = PARAMS.get('at');
   if (PARAMS.has('skip') || at || PARAMS.has('bot')) startGame();

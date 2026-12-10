@@ -90,7 +90,7 @@ function handleEvents() {
         const [ax, ay] = cardCenter(e.a), [bx, by] = cardCenter(e.b), pc = C[PANEL[e.icon]];
         V[e.a].pop = V[e.b].pop = 0; V[e.a].popD = 0.16; V[e.b].popD = 0.16;
         for (const [x, y] of [[ax, ay], [bx, by]]) { sparkles(x, y, 10, [tint(1, 0.9, 0.5), WHITE, pc], 40, 0.7); flash(x, y, 16, tint(1, 0.9, 0.6, 0.6), 0.25); }
-        pop(NAMES[e.icon] + '!', bx, by - 26, tint(1, 0.86, 0.35));
+        cutPops(); pop(NAMES[e.icon] + '!', bx, by - 26, tint(1, 0.86, 0.35));
         if (e.streak >= 2) pop(e.streak + ' IN A ROW!', bx, by - 12, tint(0.6, 1, 0.7), 1, 1.2);
         mote(e.icon, e.a, 0, 0.2); mote(e.icon, e.b, e.icon === 'star' ? 0 : 1, 0.3);
         pairPhrase(e.n); sfx('sparkle', 0.1);
