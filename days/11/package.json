@@ -1,0 +1,15 @@
+{
+  "name": "fir-get-me-not",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/build.mjs && node tools/test.mjs",
+    "smoke": "node tools/smoke.mjs",
+    "cover": "node tools/build.mjs && node tools/cover.mjs",
+    "trailer": "node tools/build.mjs && node tools/trailer.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}
