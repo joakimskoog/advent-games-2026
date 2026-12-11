@@ -112,7 +112,7 @@ const SFX = {
 // tree, how love-ly are your branch-es"; the second time ends on a held C.
 const OT = [[67, 1], [72, 0.75], [72, 0.25], [72, 1.5], [74, 0.5], [76, 0.75], [76, 0.25], [76, 1.5], [76, 0.5], [74, 0.5], [76, 0.5], [77, 1], [71, 1], [74, 1], [72, 1]];
 const OT_ON = (() => { let b = 0; return OT.map(([, l]) => { const o = b; b += l; return o; }); })();   // note onsets in beats (0 .. 11)
-const OT_BPM = 116;
+let OT_BPM = 116;            // (the dev trailer plays it quicker)
 // bars start on beat 1 after the pickup: C | C | G7 | C
 const OT_BARS = [[48, [64, 67, 72]], [48, [64, 67, 72]], [43, [65, 67, 71]], [48, [64, 67, 72]]];
 // play the song: phrase one gentle (music box and a soft bass), phrase two with the full band (octave, oom-pah-pah, sleigh bells)

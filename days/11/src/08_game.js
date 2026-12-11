@@ -189,19 +189,21 @@ function beginOver(e) {
 function skipOver() { if (G.mode !== 'over') return; for (const e of G.q) e.fn(); G.q = []; if (G.mode === 'over') showResults(G.treeLit ? 'end' : 'fail'); }
 
 // ---- the payoff: the bulbs chase, a breath, O Tannenbaum; the strands flare over the first eight notes, windows on the next, the star on the downbeat
+// the beats before the song: the bulbs chase `chase` times, the square dims at `dimAt`, the song starts at `lead` (s)
+const PAY = { chase: 2, dimAt: 1.25, lead: 1.75 };
 function beginPayoff() {
   setMode('pay'); G.treeLit = true; G.seq = null;
   G.pay = { t: 0, song: false, t0: 0, beat: 60 / OT_BPM, note: 0, star: false, res: false, lastBeat: -1 };
   // the strand for the last round lights first, then the six bulbs chase up the scale twice
   G.strand[GOAL - 1] = G.t + 0.05;
-  [5, 4, 3, 2, 1, 0, 5, 4, 3, 2, 1, 0].forEach((b, k) => later(0.2 + k * 0.075, () => lightBulb(b, 0.14, { vol: 0.55, kick: 0.8 })));
-  later(1.25, () => { G.dimTo = 0.62; elfDo('clap', 0.6, 0); });
+  for (let k = 0; k < 6 * PAY.chase; k++) later(0.2 + k * 0.075, () => lightBulb(5 - k % 6, 0.14, { vol: 0.55, kick: 0.8 }));
+  later(PAY.dimAt, () => { G.dimTo = 0.62; elfDo('clap', 0.6, 0); });
   setStatus('done', 'The tree!');
 }
 function payoffUpdate(dt) {
   const P = G.pay; if (!P || P.done) return;
   P.t += dt;
-  if (!P.song && P.t >= 1.75) { P.song = true; P.t0 = P.t; AU.song = playSong(0.02); }
+  if (!P.song && P.t >= PAY.lead) { P.song = true; P.t0 = P.t; AU.song = playSong(0.02); }
   if (!P.song) return;
   const b = (P.t - P.t0) / P.beat;
   while (P.note < OT.length && b >= OT_ON[P.note]) {

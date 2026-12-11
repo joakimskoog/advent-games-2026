@@ -11,7 +11,7 @@ const head = readFileSync(new URL('00_head.html', dir), 'utf8'), tail = readFile
 for (const dev of [false, true]) {
   const files = all.filter(f => dev || !f.endsWith('_dev.js'));
   const body = guard + `const DEV = ${dev};\n` + files.map(f => `// ---- ${f}\n` + readFileSync(new URL(f, dir), 'utf8')).join('\n');
-  const check = join(tmpdir(), `light-the-tree-check-${dev ? 'dev' : 'rel'}.js`);
+  const check = join(tmpdir(), `fir-get-me-not-check-${dev ? 'dev' : 'rel'}.js`);
   writeFileSync(check, body);
   execFileSync(process.execPath, ['--check', check], { stdio: 'inherit' });
   if (/\bhttps?:\/\//.test(body.replace(/\/\/.*$/gm, ''))) throw new Error('runtime URL found in source');

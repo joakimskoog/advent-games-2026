@@ -1,9 +1,9 @@
-# Day 11: Light the Christmas Tree
+# Day 11: Fir-get Me Not
 
 **Genre:** cozy arcade memory (sequence recall, Simon-like) · **Art:** low-fidelity pixel art, every pixel painted by code, warm Christmas light · **Play time:** about a minute a run · **Platforms:** desktop and phone browsers, 60 fps
 
 ## Pitch
-You are a little festive helper in a snowy village, lighting the big Christmas tree in the square. The tree's six big bulbs flash a sequence; you repeat it. Each round adds exactly one light, one mistake ends the run, and every new personal best feels like a small win.
+*Fir-get Me Not*: a fir tree and a forget-me-not, for a game about not forgetting. You are a little festive helper in a snowy village, lighting the big Christmas tree in the square. The tree's six big bulbs flash a sequence; you repeat it. Each round adds exactly one light, one mistake ends the run, and every new personal best feels like a small win.
 
 ## Feeling
 Cozy, playful, gently competitive. A quiet snowy evening: dark cottages with a couple of warm windows, soft snow, a moon, the clink of glass bulbs and the hush before the lights come on.

@@ -72,8 +72,8 @@ async function playTo(page, how, n) { let k = 0; while (k < n) { k = await playR
 // ---- desktop, release build
 {
   const { ctx, page, errs, st } = await open(rel, DESK);
-  ok(await page.title() === 'Day 11: Light the Christmas Tree', 'page title');
-  ok((await page.textContent('#card h1')).includes('Light the Christmas Tree') && (await page.textContent('#card .day')).includes('Day 11'), 'start card shows Day 11 and the title');
+  ok(await page.title() === 'Day 11: Fir-get Me Not', 'page title');
+  ok((await page.textContent('#card h1')).includes('Fir-get Me Not') && (await page.textContent('#card .day')).includes('Day 11'), 'start card shows Day 11 and the title');
   ok(await page.textContent('#go') === 'Click to start', 'desktop start button says Click to start');
   const ctl = await page.textContent('#ctl'); ok(/1/.test(ctl) && /6/.test(ctl) && /Enter/.test(ctl), 'card lists the number keys and Enter');
   ok((await fits(page, '#card .page, #go')).length === 0, 'card fits 1280x720');

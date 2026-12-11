@@ -5,9 +5,10 @@
 //   ?at=perfect  round 24 cleared: a perfect tree and its results card
 //   ?at=win   round 8 cleared: the payoff   ?at=results  the payoff's results card   ?at=keep  keep going after the payoff
 //   ?at=over  a wrong bulb in round 4      ?at=sheet  the whole scene lit, every bulb on (the locked art reference)
-//   ?side=land|port   force a layout
+//   ?side=land|port   force a layout          ?trailer=1  the self-recording trailer (src/10_trailer_dev.js, tools/trailer.mjs)
 window.devHook = () => {
   window.dev = { G, S, BL, LAY, R, SPR, TREE, PARTS, press, startGame, startRun, beginPayoff, showResults, jumpTo, lightBulb };
+  if (PARAMS.has('trailer')) return setupTrailer();
   if (PARAMS.has('fast')) G.fast = clamp(+PARAMS.get('fast'), 0.1, 16);
   const at = PARAMS.get('at');
   if (PARAMS.has('skip') || at || PARAMS.has('bot')) startGame();
