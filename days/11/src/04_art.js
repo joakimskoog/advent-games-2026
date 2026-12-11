@@ -92,10 +92,11 @@ function paintBulb(i, lit) {
 
 // =====================================================================================
 //  The tree: 150x186, anchored at the middle of its planter's foot. Five tiers of fir with snow on
-//  the tips, a wooden planter with a red band, baubles, eight strand wires (the strands' bulbs are
-//  drawn by the scene so they can light), the star mount at the top. All hooks are stored in TREE.
+//  the tips, a wooden planter with a red band, baubles, a strand wire per round to the goal (the strands' bulbs are
+//  drawn by the scene so they can light), the places the golden balls hang past the goal, the star mount at the top.
+//  All hooks are stored in TREE.
 // =====================================================================================
-const TREE = { W: 150, H: 162, ax: 75, ay: 161, tiers: [], strands: [], ornaments: [], sockets: [], star: [0, -149] };
+const TREE = { W: 150, H: 162, ax: 75, ay: 161, tiers: [], strands: [], ornaments: [], balls: [], sockets: [], star: [0, -149] };
 // the six big bulbs, relative to the tree's foot: a 1-2-3 triangle (socket top = where each hangs)
 const SOCKETS = [[0, -114], [-23, -80], [23, -80], [-46, -46], [0, -46], [46, -46]];
 // half the tree's width at height y (relative to the foot, negative is up): the outline of the tiers
@@ -149,8 +150,8 @@ function paintTree() {
     for (let k = 0; k < 6; k++) { const v = 0.25 + k * 0.12, y = T.tiers[ti][1] + (yb - T.tiers[ti][1]) * v, x = -hw * Math.pow(v, 0.92) + 1; if (hash2(k, ti, 4) > 0.35) { p.over(X(Math.round(x)), Y(Math.round(y)), C.snow); p.over(X(Math.round(x) + 1), Y(Math.round(y)), C.snowS); } }
   });
   p.ell(X(0), Y(-150), 3, 2, C.snow);
-  // the strands: eight drooping swags of wire, bottom to top; their little bulbs are kept as data
-  const ys = [-28, -43, -58, -73, -88, -103, -118, -133];
+  // the strands: one drooping swag of wire for each round up to the goal, bottom to top; their little bulbs are kept as data
+  const ys = Array.from({ length: GOAL }, (_, i) => Math.round(-28 - i * 105 / (GOAL - 1)));
   T.strands = ys.map((y0, si) => {
     const hw = treeHalf(y0) - 4, dir = si % 2 ? -1 : 1, pts = [], bulbs = [];
     const sag = 3 + hw * 0.1;
@@ -159,18 +160,30 @@ function paintTree() {
       pts.push([x, y]);
     }
     for (const [x, y] of pts) p.over(X(Math.round(x)), Y(Math.round(y)), C.wire);
-    const n = Math.max(5, Math.round(hw * 2 / 6.5));
+    const n = Math.max(4, Math.round(hw * 2 / 7));
     for (let j = 0; j < n; j++) { const q = pts[Math.round((j + 0.5) / n * 80)]; bulbs.push({ x: Math.round(q[0]), y: Math.round(q[1]) + 1, c: (j + si * 2) % 5 }); }
     return { y: y0, bulbs };
   });
-  // baubles, kept clear of the big bulbs' places
+  // where the golden balls hang (one for each round past the goal): spread over the tree, clear of the big bulbs,
+  // hung bottom to top. Painted by the scene, so they can drop in one at a time.
+  const clearOfBulbs = (x, y, d) => !SOCKETS.some(([sx, sy]) => Math.abs(x - sx) < d && y > sy - 8 && y < sy + 30);
+  T.balls = [];
+  for (let tries = 0, gap = 19; T.balls.length < PERFECT - GOAL && gap > 8; tries++) {
+    if (tries % 2000 === 1999) gap--;
+    const y = -30 - hash2(tries, 5, 3) * 102, hw = treeHalf(y) - 7, x = (hash2(tries, 6, 3) * 2 - 1) * hw;
+    if (hw < 3 || !clearOfBulbs(x, y, 16)) continue;
+    if (T.balls.some(o => Math.hypot(o.x - x, o.y - y) < gap)) continue;
+    T.balls.push({ x: Math.round(x), y: Math.round(y) });
+  }
+  T.balls.sort((a, b) => b.y - a.y || a.x - b.x);
+  // baubles, kept clear of the big bulbs' places and the golden balls'
   const ORN = [col('#d83a3a'), col('#ffcc4d'), col('#c4d2ee'), col('#3f8cff'), col('#b06ae8')];
   T.ornaments = [];
-  for (let k = 0, tries = 0; k < 16 && tries < 600; tries++) {
+  for (let k = 0, tries = 0; k < 12 && tries < 900; tries++) {
     const y = -26 - hash2(tries, 1, 9) * 116, hw = treeHalf(y) - 6, x = (hash2(tries, 2, 9) * 2 - 1) * hw;
     if (hw < 4) continue;
     if (SOCKETS.some(([sx, sy]) => Math.abs(x - sx) < 13 && y > sy - 6 && y < sy + 30)) continue;
-    if (T.ornaments.some(o => Math.hypot(o.x - x, o.y - y) < 15)) continue;
+    if (T.ornaments.some(o => Math.hypot(o.x - x, o.y - y) < 15) || T.balls.some(o => Math.hypot(o.x - x, o.y - y) < 11)) continue;
     if (T.strands.some(s => Math.abs(s.y - y) < 3)) continue;
     const c = ORN[k % ORN.length], r = 2.2;
     p.ell(X(x), Y(y), r, r, c); p.px(X(x) - 1, Y(y) - 1, shade(c, 1.6)); p.over(X(x) + 1, Y(y) + 1, shade(c, 0.6)); p.px(X(x), Y(y) - 3, C.goldD);
@@ -180,6 +193,18 @@ function paintTree() {
   // the six sockets: a short dark hook where each big bulb hangs
   T.sockets = SOCKETS.map(([x, y]) => { p.rect(X(x) - 1, Y(y) - 3, 2, 3, C.wire); return [x, y]; });
   return addSpr(p.outline(C.ink), ax, ay);
+}
+// ---- a golden ball (past the goal, one a round): a cap and hook, a shaded sphere, a hot highlight. Anchor: the hook.
+function paintBall() {
+  const p = new Pix(11, 13), cx = 5.5, cy = 7.6;
+  p.ell(cx, cy, 4.6, 4.6, C.gold);
+  for (let y = 0; y < 13; y++) for (let x = 0; x < 11; x++) if (p.get(x, y)) {
+    const dx = x + 0.5 - cx, dy = y + 0.5 - cy, l = -dx * 0.6 - dy * 0.8;
+    p.px(x, y, l > 2.6 ? col('#fff6c8') : l > 1.2 ? C.goldL : l > -1.6 ? C.gold : l > -3 ? C.goldD : col('#8a5a1a'));
+  }
+  p.px(3, 5, WHITE); p.px(4, 5, col('#fff6c8')); p.px(3, 6, col('#fff6c8'));
+  p.rect(4, 2, 3, 2, col('#c8ccd8')); p.px(4, 3, col('#8a90a8')); p.px(5, 0, C.wire); p.px(5, 1, C.wire);
+  return addSpr(p.outline(C.ink), 5, 0);
 }
 // a strand bulb's colours (the little lights): red, gold, green, blue, pink
 const MINI = ['#ff5a50', '#ffd04a', '#5ae07a', '#5aa8ff', '#ff7ad8'].map(h => ({ c: col(h), off: shade(col(h), 0.32), dim: shade(col(h), 0.78), rgb: rgbOf(h) }));
@@ -372,7 +397,7 @@ function buildArt() {
   paintProps(); paintFont();
   for (let i = 0; i < NB; i++) { SPR.bulb.push(paintBulb(i, false)); SPR.bulbLit.push(paintBulb(i, true)); }
   SPR.tree = paintTree();
-  SPR.star = paintStar(false); SPR.starLit = paintStar(true);
+  SPR.star = paintStar(false); SPR.starLit = paintStar(true); SPR.ball = paintBall();
   for (const k of ['plaster', 'boards', 'stone', 'tiny']) HOUSES[k] = paintHouse(k);
   for (const k of ['plaster', 'boards', 'stone', 'tiny']) for (const [, , w, h] of HOUSES[k].wins) paintWinLit(w, h);
   paintLamp();

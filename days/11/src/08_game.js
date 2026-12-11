@@ -7,7 +7,8 @@
 const PERF = { last: 0, acc: 0, frames: 0, fps: 60, ms: 16.7, cpu: 0, worst: 0, worstAcc: 0 };
 const G = {
   mode: 'card', t: 0, fast: 1, round: 0, seq: null, played: [], q: [],
-  strand: new Array(8).fill(null), full: new Array(8).fill(null), win: [], lamps: null, starLit: null, treeLit: false,
+  strand: new Array(GOAL).fill(null), full: new Array(GOAL).fill(null), balls: new Array(PERFECT - GOAL).fill(null), perfect: null,
+  win: [], lamps: null, starLit: null, treeLit: false,
   glow: 0, glowTo: 0, warm: 0, warmTo: 0, focus: 1, focusTo: 1, dim: 1, dimTo: 1, flash: 0, snow: 80, pay: null,
   overT: 0, resT: 0, res: null, attract: 1, showKeys: false,
   helper: { pose: null, until: 0, hopT: -1, hopDur: 0.4, hopH: 0, face: 1 },
@@ -52,8 +53,9 @@ function setMode(m) { G.mode = m; document.body.className = m + (IN.touch ? ' to
 function startRun() {
   audioUnlock(); windOn(); stopSong();
   // a fresh, dark tree (lit strands of the last run fizz out on the way)
-  for (let k = 0; k < 8; k++) if (G.strand[k] != null) { const st = TREE.strands[k]; for (const b of st.bulbs) if (Math.random() < 0.3) part({ k: 'spark', x: LAY.tree[0] + b.x, y: LAY.tree[1] + b.y, vx: vr(-8, 8), vy: vr(-10, 4), life: vr(0.2, 0.5), c: MINI[b.c].c, add: true }); }
-  Object.assign(G, { strand: new Array(8).fill(null), full: new Array(8).fill(null), win: [], lamps: null, starLit: null, treeLit: false, glowTo: 0, warmTo: 0, focusTo: 1, dimTo: 1, snow: 80, pay: null, overT: 0, resT: 0, res: null, q: [], played: [] });
+  for (let k = 0; k < GOAL; k++) if (G.strand[k] != null) { const st = TREE.strands[k]; for (const b of st.bulbs) if (Math.random() < 0.3) part({ k: 'spark', x: LAY.tree[0] + b.x, y: LAY.tree[1] + b.y, vx: vr(-8, 8), vy: vr(-10, 4), life: vr(0.2, 0.5), c: MINI[b.c].c, add: true }); }
+  G.balls.forEach((at, k) => { if (at != null) { const o = TREE.balls[k]; poof(LAY.tree[0] + o.x, LAY.tree[1] + o.y + 7, 3, tint(1, 0.85, 0.5, 0.6), 2); } });
+  Object.assign(G, { strand: new Array(GOAL).fill(null), full: new Array(GOAL).fill(null), balls: new Array(PERFECT - GOAL).fill(null), perfect: null, win: [], lamps: null, starLit: null, treeLit: false, glowTo: 0, warmTo: 0, focusTo: 1, dimTo: 1, snow: 80, pay: null, overT: 0, resT: 0, res: null, q: [], played: [] });
   for (const L of BL) { L.until = 0; L.dull = 0; L.shake = 0; }
   newRun(nextSeed()); G.round++;
   setMode('play');
@@ -62,13 +64,15 @@ function startRun() {
   G.seq = { k: 'next', t: 0, wait: 0.8 };
   setStatus('watch', 'Watch the tree');
 }
-// the tree plays the sequence; then it's your turn
+// the tree plays the sequence; then it's your turn. Every SPEED_EVERY rounds it says "Faster!" and plays a step quicker.
 function beginShow() {
   if (!nextRound()) return;
-  const n = S.seq.length;
-  G.seq = { k: 'show', t: 0, i: 0, tm: showTiming(n), n }; G.played = [];
-  setStatus('watch', 'Watch');
+  const n = S.seq.length, faster = n > 1 && speedTier(n) > speedTier(n - 1), tm = showTiming(n);
+  if (faster) tm.lead += 0.55;
+  G.seq = { k: 'show', t: 0, i: 0, tm, n }; G.played = [];
+  setStatus('watch', faster ? 'Faster!' : 'Watch');
   bump('roundP');
+  if (faster) { sfx('whoosh', 0.1); const [tx, ty] = LAY.tree; pop('FASTER!', tx, bannerY(), tint(1, 0.8, 0.45), 2, 1.1); elfDo('look', 0.8, 4); }
 }
 function seqUpdate(dt) {
   const Q = G.seq; if (!Q) return;
@@ -114,6 +118,7 @@ function roundCleared(e) {
   const n = e.n, [tx, ty] = LAY.tree;
   elfDo('cheer', 0.7, n >= 5 ? 7 : 5);
   if (e.goal) { G.seq = null; later(0.25, beginPayoff); return; }
+  if (e.perfect) { G.seq = null; later(0.2, perfectTree); return; }
   if (n <= GOAL) {
     // the strand for this round switches on, bulb by bulb, with a rising run of pops
     const si = n - 1, st = TREE.strands[si];
@@ -124,11 +129,40 @@ function roundCleared(e) {
       sparkles(tx + mid.x, ty + mid.y, 8, [WHITE, tint(1, 0.9, 0.5)], 30, 0.6);
       pop(`${n}/${GOAL}`, tx, ty + mid.y - 12, tint(1, 0.92, 0.6), 1, 0.9);
     });
+  } else if (n <= PERFECT) {
+    // past the goal: a golden ball drops onto the tree
+    const k = n - GOAL - 1, o = TREE.balls[k];
+    later(0.2, () => { sfx('clear', 0.1, n); hangBall(k); pop(`${n}/${PERFECT}`, tx + o.x, ty + o.y - 8, tint(1, 0.9, 0.5), 1, 0.9); });
   } else {
-    // past the goal: the star throws a shower of sparkles
+    // past a perfect tree: the star throws a shower of sparkles
     later(0.2, () => { sfx('clear', 0.1, n); sfx('sparkle', 0.1); const sx = tx + TREE.star[0], sy = ty + TREE.star[1] - 10; sparkles(sx, sy, 22, [tint(1, 0.9, 0.5), WHITE, BULB[n % 6].c], 50, 1); pop(String(n) + '!', sx, sy - 22, tint(1, 0.9, 0.5), 2, 0.9); });
   }
   G.seq = { k: 'next', t: 0, wait: n <= GOAL ? 1.2 : 1.0 };
+}
+// where a big word ("FASTER!", "PERFECT TREE!") pops: the sky above the star in portrait; in landscape there is no sky
+// above it, so just under the star, over the tree's tip
+const bannerY = () => LAY.tree[1] + (LAY.portrait ? -184 : -118);
+function hangBall(k) {
+  if (k < 0 || k >= TREE.balls.length || G.balls[k] != null) return;
+  G.balls[k] = G.t;
+  const o = TREE.balls[k], [tx, ty] = LAY.tree;
+  later(0.25, () => { sfx('pop', 0, 84 + (k % 5)); sparkles(tx + o.x, ty + o.y + 7, 6, [tint(1, 0.9, 0.5), WHITE], 26, 0.5); });
+}
+// ---- a perfect tree (the last golden ball): every ball shines bottom to top, the star bursts again, then the results
+function perfectTree() {
+  hangBall(PERFECT - GOAL - 1);
+  setStatus('done', 'Perfect!');
+  G.perfect = G.t + 0.5;
+  later(0.5, () => {
+    sfx('ignite', 0); sfx('bells', 0.1, 0.07);
+    G.flash = 0.6; G.snow = 170; G.glowTo = 1; G.warmTo = 1;
+    const [tx, ty] = LAY.tree, sx = tx + TREE.star[0], sy = ty + TREE.star[1] - 10;
+    TREE.balls.forEach((o, k) => later(k * 0.07, () => { sparkles(tx + o.x, ty + o.y + 7, 4, [tint(1, 0.9, 0.5), WHITE], 22, 0.6); if (k % 2 === 0) sfx('pop', 0, 76 + [0, 2, 4, 7, 9, 12][(k / 2) % 6]); }));
+    sparkles(sx, sy, 44, [tint(1, 0.9, 0.5), WHITE, tint(1, 0.7, 0.3), MINI[3].c, MINI[4].c], 75, 1.4);
+    pop('PERFECT TREE!', tx, bannerY(), tint(1, 0.9, 0.5), 2, 2.2);
+    elfDo('cheer', 1.4, 9);
+  });
+  later(3, () => { if (G.mode === 'play') showResults('perfect'); });
 }
 // ---- a wrong bulb: the bonk, the right one blinks, the run's strands fizz out, the results card
 function beginOver(e) {
@@ -142,7 +176,7 @@ function beginOver(e) {
   later(0.86, () => lightBulb(e.want, 0.34, { vol: 0.55, kick: 0.5 }));
   let end = 1.35;
   if (!G.treeLit) {
-    const lit = []; for (let k = 7; k >= 0; k--) if (G.strand[k] != null) lit.push(k);
+    const lit = []; for (let k = GOAL - 1; k >= 0; k--) if (G.strand[k] != null) lit.push(k);
     lit.forEach((si, k) => later(1.25 + k * 0.1, () => {
       const st = TREE.strands[si], [tx, ty] = LAY.tree; G.strand[si] = null; sfx('fizz', 0, k);
       for (const b of st.bulbs) if (Math.random() < 0.4) part({ k: 'spark', x: tx + b.x, y: ty + b.y, vx: vr(-6, 6), vy: vr(-8, 6), life: vr(0.2, 0.45), c: MINI[b.c].c, add: true });
@@ -154,11 +188,11 @@ function beginOver(e) {
 }
 function skipOver() { if (G.mode !== 'over') return; for (const e of G.q) e.fn(); G.q = []; if (G.mode === 'over') showResults(G.treeLit ? 'end' : 'fail'); }
 
-// ---- the payoff: the bulbs chase, a breath, O Tannenbaum; strands on the first eight notes, windows on the next, the star on the downbeat
+// ---- the payoff: the bulbs chase, a breath, O Tannenbaum; the strands flare over the first eight notes, windows on the next, the star on the downbeat
 function beginPayoff() {
   setMode('pay'); G.treeLit = true; G.seq = null;
   G.pay = { t: 0, song: false, t0: 0, beat: 60 / OT_BPM, note: 0, star: false, res: false, lastBeat: -1 };
-  // the strand for round 8 lights first, then the six bulbs chase up the scale twice
+  // the strand for the last round lights first, then the six bulbs chase up the scale twice
   G.strand[GOAL - 1] = G.t + 0.05;
   [5, 4, 3, 2, 1, 0, 5, 4, 3, 2, 1, 0].forEach((b, k) => later(0.2 + k * 0.075, () => lightBulb(b, 0.14, { vol: 0.55, kick: 0.8 })));
   later(1.25, () => { G.dimTo = 0.62; elfDo('clap', 0.6, 0); });
@@ -170,7 +204,11 @@ function payoffUpdate(dt) {
   if (!P.song && P.t >= 1.75) { P.song = true; P.t0 = P.t; AU.song = playSong(0.02); }
   if (!P.song) return;
   const b = (P.t - P.t0) / P.beat;
-  while (P.note < OT.length && b >= OT_ON[P.note]) { const k = P.note++; if (k < 8) flareStrand(k); else lightHouse(k - 8); }
+  while (P.note < OT.length && b >= OT_ON[P.note]) {
+    const k = P.note++, N = TREE.strands.length;
+    if (k < 8) { const a = Math.floor(k * N / 8), z = Math.floor((k + 1) * N / 8); for (let s = a; s < z; s++) later((s - a) * 0.09, () => flareStrand(s)); }
+    else lightHouse(k - 8);
+  }
   if (!P.star && b >= 13) igniteStar();
   if (P.star) {
     const beat = Math.floor(b);
@@ -185,7 +223,7 @@ function flareStrand(k) {
   G.full[k] = G.t;
   const st = TREE.strands[k], [tx, ty] = LAY.tree;
   for (const b of st.bulbs) if (Math.random() < 0.5) sparkles(tx + b.x, ty + b.y, 1, [MINI[b.c].c, WHITE], 18, 0.5);
-  G.dimTo = Math.min(0.9, G.dimTo + 0.035); G.glowTo = Math.min(0.55, (k + 1) * 0.07);
+  G.dimTo = Math.min(0.9, G.dimTo + 0.024); G.glowTo = Math.min(0.55, (k + 1) / TREE.strands.length * 0.55);
 }
 // the cottages light up nearest the tree first; the note after the last cottage turns the lamps on
 function lightHouse(k) {
@@ -198,35 +236,38 @@ function igniteStar() {
   G.starLit = G.t; G.flash = 0.85; G.dimTo = 1.04; G.warmTo = 1; G.glowTo = 1; G.snow = 170;
   if (G.lamps == null) G.lamps = G.t;
   LAY.houses.forEach((h, i) => { if (G.win[i] == null) G.win[i] = G.t; });
-  for (let k = 0; k < 8; k++) if (G.full[k] == null) flareStrand(k);
+  for (let k = 0; k < TREE.strands.length; k++) if (G.full[k] == null) flareStrand(k);
   const [tx, ty] = LAY.tree, sx = tx + TREE.star[0], sy = ty + TREE.star[1] - 10;
   sparkles(sx, sy, 44, [tint(1, 0.9, 0.5), WHITE, tint(1, 0.7, 0.3), MINI[3].c, MINI[4].c], 75, 1.4);
   sfx('ignite', 0);
   elfDo('cheer', 1.2, 9);
 }
 
-// ---- the results card: a run that ended early ('fail'), the tree lit ('goal'), or a run that ended after it ('end')
+// ---- the results card: a run that ended early ('fail'), the tree lit ('goal'), a perfect tree ('perfect'), or a run
+// that ended after the tree was lit ('end')
 function showResults(kind) {
   setMode('results'); G.resT = 0; G.res = kind;
-  const n = S.score, best = S.best, nb = S.newBest && S.bestAtStart > 0;
-  $('resD').textContent = kind === 'goal' ? `All ${GOAL} strands lit` : `Round ${S.seq.length}`;
-  $('resT').textContent = kind === 'goal' ? 'The tree is lit!' : kind === 'end' ? (nb ? 'What a glow!' : 'The tree stays lit') : 'The lights went out';
+  const n = S.score, best = S.best, nb = S.newBest && S.bestAtStart > 0, balls = G.balls.filter(b => b != null).length, more = kind === 'goal' || kind === 'perfect';
+  $('resD').textContent = kind === 'goal' ? `All ${GOAL} strands lit` : kind === 'perfect' ? `All ${PERFECT} lights` : `Round ${S.seq.length}`;
+  $('resT').textContent = kind === 'goal' ? 'The tree is lit!' : kind === 'perfect' ? 'A perfect tree!' : kind === 'end' ? (nb ? 'What a glow!' : 'The tree stays lit') : 'The lights went out';
   $('resN').textContent = String(n);
   $('resNL').textContent = n === 1 ? 'light repeated' : 'lights repeated';
   $('resB').innerHTML = `Best ${best}` + (nb ? '<span class="nb">New best!</span>' : '');
-  $('resHint').textContent = kind === 'goal' ? 'Keep going on the same lights for a new best.' : kind === 'end' ? 'Start over to light the tree again.'
+  $('resHint').textContent = kind === 'goal' ? `Keep going: every light hangs a golden ball. ${PERFECT} makes a perfect tree.`
+    : kind === 'perfect' ? 'Keep going for a new best.'
+    : kind === 'end' ? (n >= PERFECT ? 'Start over to light the tree again.' : `${balls} golden ball${balls === 1 ? '' : 's'} hung. ${PERFECT - n} more for a perfect tree.`)
     : GOAL - n === 1 ? 'Just 1 more to light the whole tree!' : `${GOAL - n} more to light the whole tree.`;
-  $('again').innerHTML = (kind === 'goal' ? 'Keep going' : kind === 'end' ? 'Play again' : 'Try again') + '<kbd>Enter</kbd>';
+  $('again').innerHTML = (more ? 'Keep going' : kind === 'end' ? 'Play again' : 'Try again') + '<kbd>Enter</kbd>';
   $('over2').innerHTML = 'Start over<kbd>R</kbd>';
-  $('over2').style.display = kind === 'goal' ? '' : 'none';
+  $('over2').style.display = more ? '' : 'none';
   $('res').classList.remove('hide');
   setStatus('', '');
 }
 function primary() {
-  if (G.mode === 'results' && G.resT > 0.35) { if (G.res === 'goal') keepGoing(); else startRun(); }
+  if (G.mode === 'results' && G.resT > 0.35) { if (G.res === 'goal' || G.res === 'perfect') keepGoing(); else startRun(); }
 }
 function keepGoing() {
-  if (G.mode !== 'results' || G.res !== 'goal') return;
+  if (G.mode !== 'results' || (G.res !== 'goal' && G.res !== 'perfect')) return;
   audioUnlock();
   fadeOut(AU.song, 0.9); AU.song = null;
   if (G.pay) G.pay.done = true;
@@ -308,7 +349,7 @@ function nudgeStatus() { const st = $('status'); st.classList.remove('nope'); vo
 function hudUpdate() {
   if (G.mode === 'card') return;
   const n = S.seq.length;
-  setTxt('roundV', n <= GOAL ? `${Math.max(1, n)}<small>/${GOAL}</small>` : String(n), true);
+  setTxt('roundV', n <= GOAL ? `${Math.max(1, n)}<small>/${GOAL}</small>` : n <= PERFECT ? `${n}<small>/${PERFECT}</small>` : String(n), true);
   setTxt('bestV', String(S.best));
   // one dot per light in the sequence: white as the tree plays them, the bulb's colour as you repeat them
   let key, html;
@@ -369,12 +410,13 @@ function sceneLights() {
 }
 
 window.stats = () => ({
-  mode: G.mode, phase: S.phase, round: S.seq.length, step: S.step, score: S.score, best: S.best, newBest: S.newBest, goal: GOAL,
+  mode: G.mode, phase: S.phase, round: S.seq.length, step: S.step, score: S.score, best: S.best, newBest: S.newBest, goal: GOAL, perfect: PERFECT,
+  speed: speedTier(Math.max(1, S.seq.length)), timing: showTiming(Math.max(1, S.seq.length)),
   played: G.played.slice(), seq: S.phase === 'over' || G.mode === 'results' ? S.seq.slice() : undefined,
   lit: BL.map(L => L.v > 0.5), status: $('stT').textContent, res: G.mode === 'results' ? G.res : null,
   bulbs: BL.map((L, i) => { const [x, y] = toCss(...bulbCenter(i)); return { x: Math.round(x), y: Math.round(y) }; }),
   hitSize: Math.round(HIT_R * 2 * R.px),
-  tree: { strands: G.strand.filter(s => s != null && G.t >= s).length, full: G.full.filter(s => s != null).length, windows: G.win.filter(w => w != null).length, star: G.starLit != null, lit: G.treeLit },
+  tree: { strands: G.strand.filter(s => s != null && G.t >= s).length, full: G.full.filter(s => s != null).length, windows: G.win.filter(w => w != null).length, star: G.starLit != null, lit: G.treeLit, balls: G.balls.filter(b => b != null).length, perfect: G.perfect != null },
   payoff: G.pay ? { t: +G.pay.t.toFixed(2), song: G.pay.song, star: G.pay.star, results: G.pay.res } : null,
   layout: { portrait: LAY.portrait, Vw: R.Vw, Vh: R.Vh, dps: R.dps, px: +R.px.toFixed(3), scene: [LAY.ox, LAY.oy] }, audio: audioState(), route: routeState(), touch: IN.touch,
   perf: { fps: PERF.fps, frameMs: PERF.ms, worstMs: PERF.worst, cpuMs: PERF.cpu, drawCalls: R.draws, quads: R.quads, particles: PARTS.length, res: `${R.Vw}x${R.Vh}`, dps: R.dps, dpr: R.dpr },

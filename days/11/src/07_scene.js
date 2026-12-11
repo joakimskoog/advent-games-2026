@@ -114,6 +114,7 @@ function drawScene() {
   spr(SPR.tree, tx, ty);
   drawStrands(t, tx, ty);
   if (G.glow > 0.3) for (let k = 0; k < TREE.ornaments.length; k++) { const o = TREE.ornaments[k], ph = (t * 0.9 + k * 0.37) % 2.2; if (ph < 0.35) spr(SPR.sparkle, tx + o.x - 1, ty + o.y - 1, scaleA(WHITE, Math.sin(ph / 0.35 * PI) * G.glow), FX_ADD); }
+  drawBalls(t, tx, ty);
   drawStar(t, tx, ty);
   drawBulbs(t);
   drawHelper(t);
@@ -137,6 +138,22 @@ function drawStrands(t, tx, ty) {
       if (isFull || age < 0.2) quad(x, y, 1, 1, D.x, D.y, 1, 1, WHITE, FX_EMIT);
       glow(x + 1, y + 1, pk > 1.2 ? 9 : isFull ? 6 : 5, scaleA(m.c, (isFull ? 0.5 : 0.3) * tw * pk * (isFull ? focus : 1)));
     }
+  }
+}
+// the golden balls (one a round past the goal): each drops onto its branch, bounces and sways, then glints now and
+// then; at a perfect tree they all shine
+function drawBalls(t, tx, ty) {
+  const pf = G.perfect;
+  for (let k = 0; k < TREE.balls.length; k++) {
+    const at = G.balls[k]; if (at == null || t < at) continue;
+    const o = TREE.balls[k], age = t - at;
+    const dy = age < 0.25 ? -12 * (1 - easeOut(age / 0.25)) : age < 0.45 ? -2 * Math.sin((age - 0.25) / 0.2 * PI) : 0;
+    const x = tx + o.x + Math.round(Math.sin(age * 9) * 1.6 * Math.exp(-age * 2.5)), y = ty + o.y + Math.round(dy);
+    const shine = pf != null && t >= pf + k * 0.07 ? 0.3 + 0.12 * Math.sin(t * 3 + k) : 0;
+    if (age < 0.6 || shine) glow(x, y + 7, age < 0.6 ? 14 : 10, scaleA(tint(1, 0.84, 0.42), Math.max(shine, age < 0.6 ? 0.55 * (1 - age / 0.6) : 0)));
+    spr(SPR.ball, x, y);
+    const ph = (t * 0.75 + k * 0.53) % (shine ? 1.2 : 2.6);
+    if (ph < 0.3) spr(SPR.sparkle, x - 3, y + 3, scaleA(WHITE, Math.sin(ph / 0.3 * PI) * 0.9), FX_ADD);
   }
 }
 function drawStar(t, tx, ty) {

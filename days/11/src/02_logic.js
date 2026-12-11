@@ -4,7 +4,9 @@
 //  exploits honest and play the dev demo. Events go to S.ev for the game to turn into light and sound.
 // =====================================================================================
 const NB = 6;                 // bulbs on the tree
-const GOAL = 8;               // repeat a sequence this long to light the whole tree (tools/test.mjs checks the players against it)
+const GOAL = 12;              // repeat a sequence this long to light the whole tree: one strand a round (tools/test.mjs checks the players against it)
+const PERFECT = 24;           // keep going past the goal, a golden ball a round, to this for a perfect tree
+const SPEED_EVERY = 4;        // the playback gets quicker every this many rounds
 const BULB_NAMES = ['GOLD', 'RED', 'GREEN', 'BLUE', 'SILVER', 'PINK'];
 
 // phases: idle (no run yet), show (the tree plays the sequence), input (your turn), clear (round done, the next one comes), over (a wrong bulb)
@@ -34,7 +36,7 @@ function beginInput() {
   return true;
 }
 // press bulb b. Returns null when ignored (not your turn), else 'ok', 'clear' (the whole sequence repeated),
-// 'goal' (the clear that lights the tree) or 'wrong' (the run is over).
+// 'goal' (the clear that lights the tree), 'perfect' (the clear that hangs the last golden ball) or 'wrong' (the run is over).
 function press(b) {
   if (S.phase !== 'input' || !(b >= 0 && b < NB)) return null;
   S.presses++;
@@ -47,15 +49,17 @@ function press(b) {
   if (S.score > S.best) S.best = S.score;
   // the moment this run first beats the best you had when it started (not on a first ever run)
   if (S.score > S.bestAtStart && !S.newBest) { S.newBest = true; if (S.bestAtStart > 0) S.ev.push({ k: 'best', n: S.score }); }
-  const goal = S.score === GOAL;
-  S.ev.push({ k: 'clear', n: S.score, goal });
-  return goal ? 'goal' : 'clear';
+  const goal = S.score === GOAL, perfect = S.score === PERFECT;
+  S.ev.push({ k: 'clear', n: S.score, goal, perfect });
+  return goal ? 'goal' : perfect ? 'perfect' : 'clear';
 }
 // the playback rhythm for a sequence of n lights (seconds): how long each light is on, the dark gap between two,
-// and the pause before the first. Steady up to the goal; a little quicker for every light past it.
+// and the pause before the first. A step quicker every SPEED_EVERY rounds (rounds 5, 9, 13, 17, 21), then steady.
+const SPEED_ON = [0.44, 0.37, 0.31, 0.27, 0.24, 0.22], SPEED_GAP = [0.17, 0.145, 0.125, 0.11, 0.1, 0.09];
+const speedTier = n => Math.min(SPEED_ON.length - 1, Math.floor(Math.max(0, n - 1) / SPEED_EVERY));
 function showTiming(n) {
-  const extra = Math.max(0, n - GOAL);
-  return { on: Math.max(0.26, 0.44 - extra * 0.014), gap: Math.max(0.1, 0.17 - extra * 0.006), lead: 0.6 };
+  const k = speedTier(n);
+  return { on: SPEED_ON[k], gap: SPEED_GAP[k], lead: 0.6 };
 }
 const showLength = n => { const t = showTiming(n); return t.lead + n * t.on + (n - 1) * t.gap; };
 
@@ -82,5 +86,5 @@ function botRun(kind, seed, opt = {}) {
     while (S.phase === 'input') press(botPick(bot));
     if (S.phase === 'over') break;
   }
-  return { score: S.score, goal: S.score >= GOAL, presses: S.presses };
+  return { score: S.score, goal: S.score >= GOAL, perfect: S.score >= PERFECT, presses: S.presses };
 }
