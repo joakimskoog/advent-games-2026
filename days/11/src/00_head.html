@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0c1e">
+<link rel="icon" href="data:,">
+<title>Day 11: Light the Christmas Tree</title>
+<meta name="claude:search" content="A cozy Christmas memory game in code-drawn pixel art, like Simon. Six big glowing bulbs on a village tree flash a sequence that grows by one light each round; repeat it by tapping or pressing 1 to 6. Repeat eight to light every strand, the star and the snowy cottages while O Tannenbaum plays. Plays with keys, mouse or touch.">
+<meta name="claude:search" content="A cozy Christmas memory game in code-drawn pixel art. The village tree's six big bulbs flash a sequence and you repeat it; every round adds one light and lights another strand, and repeating eight lights the whole tree to O Tannenbaum. Plays with number keys, mouse or touch.">
+<style>
+  html, body { margin: 0; position: fixed; inset: 0; background: #0a0c1e; overflow: hidden; touch-action: none; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: #fff2d6; }
+  #gl { position: fixed; left: 0; top: 0; display: block; }
+  body.play #gl.pick { cursor: pointer; }
+  #fatal { position: fixed; left: 0; right: 0; top: 40%; z-index: 20; display: none; text-align: center; font-size: 18px; padding: 12px 24px; background: #300; }
+  #safe { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+
+  /* ---------- HUD: round and best pills, and the status line (Watch / Your turn + one dot per light). layout() places them in the sky. ---------- */
+  #hud, #status { position: fixed; z-index: 2; display: none; pointer-events: none; box-sizing: border-box; }
+  body.play #hud, body.over #hud, body.pay #hud, body.results #hud { display: flex; }
+  body.play #status, body.over #status { display: flex; }
+  #hud { gap: 8px; }
+  #hud.col { flex-direction: column; align-items: stretch; }
+  #hud.row { flex-direction: row; align-items: stretch; }
+  .pill { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 14px; border-radius: 14px; box-sizing: border-box;
+    background: rgba(12,14,38,.78); box-shadow: 0 0 0 2px #140c24, inset 0 -3px 0 rgba(0,0,0,.3), inset 0 2px 0 rgba(200,220,255,.08); text-shadow: 0 2px 0 #0a0818; white-space: nowrap; }
+  .pill .l { font-size: var(--hl, 15px); font-weight: 700; color: #d8dcf0; letter-spacing: .03em; }
+  .pill b { font-size: var(--hv, 24px); font-weight: 800; color: #ffd86a; font-variant-numeric: tabular-nums; line-height: 1; }
+  .pill b small { font-size: .62em; color: #c8b890; font-weight: 700; }
+  .pill.bump b { animation: bump .35s; }
+  @keyframes bump { 30% { transform: scale(1.3); color: #fff; } }
+  #hud.row .pill { flex: 1; }
+  #status { flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center;
+    background: rgba(12,14,38,.7); border-radius: 16px; box-shadow: 0 0 0 2px #140c24, inset 0 -3px 0 rgba(0,0,0,.3); padding: 2px 10px; }
+  #status.row { flex-direction: row; gap: 12px; }
+  #stT { font-size: var(--st, 22px); font-weight: 900; letter-spacing: .04em; color: #fff2d6; text-shadow: 0 2px 0 #0a0818; white-space: nowrap; transition: color .2s; }
+  #status.you #stT { color: #ffd86a; }
+  #status.you { box-shadow: 0 0 0 2px #140c24, 0 0 0 4px rgba(255,216,106,.55), 0 0 22px rgba(255,216,106,.35), inset 0 -3px 0 rgba(0,0,0,.3); }
+  #status.watch #stT { animation: breathe 1.2s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: .62; } }
+  #status.nope #stT { animation: nope .3s; }
+  @keyframes nope { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  #dots { display: flex; gap: var(--dg, 5px); align-items: center; justify-content: center; flex-wrap: wrap; max-width: 100%; font-size: var(--dn, 16px); font-weight: 800; color: #d8dcf0; font-variant-numeric: tabular-nums; }
+  #dots i { display: block; width: var(--ds, 11px); height: var(--ds, 11px); border-radius: 50%; background: #2a2c4a; box-shadow: 0 0 0 2px #140c24; }
+  #dots i.on { background: #fff2d6; }
+  #dots i.cur { box-shadow: 0 0 0 2px #140c24, 0 0 0 4px rgba(255,216,106,.7); }
+
+  /* ---------- the start card ---------- */
+  .cardx { position: fixed; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; text-align: center; overflow: auto;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) calc(18px + env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) calc(18px + env(safe-area-inset-left, 0px)); box-sizing: border-box;
+    background: radial-gradient(ellipse at 50% 45%, rgba(14,16,44,.62) 0%, rgba(6,6,18,.9) 80%); transition: opacity .6s; }
+  .cardx.hide { opacity: 0; pointer-events: none; }
+  .page { max-width: 34em; }
+  .day { font-size: clamp(15px, 3.4vmin, 21px); letter-spacing: .42em; text-transform: uppercase; margin: 0 0 4px; color: #ffcc4d; font-weight: 700; }
+  #card h1 { margin: 0 0 14px; line-height: .95; font-weight: 900; font-size: clamp(44px, 10.5vmin, 92px); letter-spacing: .01em; color: #fff2d6;
+    text-shadow: 0 4px 0 #8a1e2a, 0 8px 0 #140c24, 0 0 34px rgba(255,204,77,.4); text-wrap: balance; }
+  .goal { font-size: clamp(18px, 4.1vmin, 24px); line-height: 1.35; margin: 0 0 14px; text-wrap: balance; }
+  .goal b { color: #ffd86a; }
+  .ctl { font-size: clamp(16px, 3.7vmin, 21px); line-height: 1.45; margin: 0 0 8px; color: #d8dcf0; }
+  .ctl b { color: #ffcc4d; }
+  .snd { font-size: clamp(15px, 3.2vmin, 18px); margin: 0 0 18px; color: #a8b0d0; text-wrap: balance; }
+  .cardx button, #res button { font: inherit; font-size: clamp(26px, 6.4vmin, 38px); font-weight: 800; color: #140c24; background: #ffcc4d; border: 0; border-radius: 999px;
+    padding: .45em 1.6em; box-shadow: 0 0 30px rgba(255,204,77,.45), inset 0 -5px 0 rgba(0,0,0,.2); cursor: pointer; touch-action: manipulation; }
+  .cardx button:active, #res button:active { transform: scale(.96); }
+  @media (max-height: 470px) { #card h1 { font-size: clamp(34px, 11vmin, 58px); margin-bottom: 8px; } .goal { font-size: 17px; margin-bottom: 8px; } .ctl { font-size: 16px; line-height: 1.3; margin-bottom: 4px; } .snd { margin-bottom: 10px; font-size: 14px; } .cardx button { font-size: 26px; } }
+
+  /* ---------- results: a panel beside or below the tree, so the tree stays in view ---------- */
+  #res { position: fixed; z-index: 5; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px;
+    transition: opacity .5s, transform .5s; }
+  #res.hide { opacity: 0; transform: translateY(24px); pointer-events: none; }
+  #res .box { background: rgba(12,12,34,.9); border-radius: 18px; box-shadow: 0 0 0 3px #140c24, 0 0 0 6px rgba(255,204,77,.5), 0 10px 40px rgba(0,0,0,.5); padding: .8em 1em 1em; width: 100%; max-width: 24em; box-sizing: border-box; }
+  #res .day { font-size: var(--rs, 15px); letter-spacing: .3em; margin-bottom: 2px; }
+  #res h2 { font-weight: 900; font-size: var(--rh, 36px); margin: 0 0 6px; line-height: 1; color: #fff2d6; text-shadow: 0 3px 0 #8a1e2a, 0 6px 0 #140c24; text-wrap: balance; }
+  #res .big { margin: 0; font-size: var(--rt, 19px); color: #d8dcf0; }
+  #res .big b { display: block; font-size: calc(var(--rh, 36px) * 1.35); line-height: 1.05; color: #ffd86a; font-weight: 900; text-shadow: 0 3px 0 #140c24, 0 0 18px rgba(255,204,77,.45); font-variant-numeric: tabular-nums; }
+  #res .sub { margin: 4px 0 0; font-size: var(--rt, 19px); color: #fff2d6; font-weight: 700; }
+  #res .sub .nb { color: #140c24; background: #ffd86a; border-radius: 999px; padding: .05em .55em; margin-left: .3em; font-weight: 900; white-space: nowrap; }
+  #res .hint { font-size: var(--rs, 15px); color: #a8b0d0; margin: 6px 0 12px; text-wrap: balance; }
+  #res .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  #res button { font-size: var(--rb, 26px); padding: .4em 1.2em; min-height: 50px; }
+  #res button.alt { background: #2c3058; color: #fff2d6; box-shadow: 0 0 0 2px #140c24, inset 0 -4px 0 rgba(0,0,0,.25); font-size: calc(var(--rb, 26px) * .72); }
+  #res button kbd { font: inherit; font-size: .55em; opacity: .7; margin-left: .4em; font-weight: 700; }
+  body.touch #res button kbd { display: none; }
+  #perf { position: fixed; z-index: 9; left: 8px; bottom: 8px; display: none; font: 12px/1.3 monospace; background: rgba(0,0,0,.6); padding: 4px 8px; color: #9f9; pointer-events: none; }
+  #perf.on { display: block; }
+</style>
+</head>
+<body class="card">
+<canvas id="gl"></canvas>
+<div id="safe"></div>
+<div id="hud" class="col">
+  <div class="pill" id="roundP"><span class="l">Round</span><b id="roundV">1</b></div>
+  <div class="pill" id="bestP"><span class="l">Best</span><b id="bestV">0</b></div>
+</div>
+<div id="status" class="watch"><span id="stT">Watch</span><span id="dots"></span></div>
+<div class="cardx" id="card">
+  <div class="page">
+    <p class="day">Day 11</p>
+    <h1>Light the Christmas Tree</h1>
+    <p class="goal">Watch the tree's big bulbs light up, then repeat them in the same order. Every round adds one more light. <b>Repeat 8</b> to light the whole tree!</p>
+    <p class="ctl" id="ctl"></p>
+    <p class="snd">One wrong bulb ends the run. Best with sound on: every bulb sings its own note.</p>
+    <button id="go">Click to start</button>
+  </div>
+</div>
+<div id="res" class="hide">
+  <div class="box">
+    <p class="day" id="resD">Round 6</p>
+    <h2 id="resT">The lights went out</h2>
+    <p class="big"><b id="resN">5</b><span id="resNL">lights repeated</span></p>
+    <p class="sub" id="resB"></p>
+    <p class="hint" id="resHint"></p>
+    <div class="btns"><button id="again">Try again</button><button id="over2" class="alt">Start over</button></div>
+  </div>
+</div>
+<div id="perf"></div>
+<div id="fatal"></div>
+<script>
+'use strict';
