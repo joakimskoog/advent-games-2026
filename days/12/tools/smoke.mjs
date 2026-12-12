@@ -62,8 +62,8 @@ const tapAt = (page, p) => page.touchscreen.tap(p.x, p.y);
 // ---- desktop, release build
 {
   const { ctx, page, errs, st } = await open(rel, DESK);
-  ok(await page.title() === 'Day 12: Christmas Cookie Clicker', 'page title');
-  ok((await page.textContent('#card h1')).includes('Christmas Cookie Clicker') && (await page.textContent('#card .day')).includes('Day 12'), 'start card shows Day 12 and the title');
+  ok(await page.title() === 'Day 12: Let It Dough', 'page title');
+  ok((await page.textContent('#card h1')).includes('Let It Dough') && (await page.textContent('#card .day')).includes('Day 12'), 'start card shows Day 12 and the title');
   ok(await page.textContent('#go') === 'Click to start', 'desktop start button says Click to start');
   const ctl = await page.textContent('#ctl'); ok(/Space/.test(ctl) && /1/.test(ctl) && /5/.test(ctl) && /golden/.test(ctl), 'card explains Space, 1 to 5 and the golden cookie');
   ok((await fits(page, '#card .page, #go')).length === 0, 'card fits 1280x720');
