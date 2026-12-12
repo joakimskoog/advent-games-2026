@@ -1,5 +1,5 @@
 // Browser smoke: title and start card, clicks on the cookie (and the +N, crumbs, the counter), Space (held counts once),
-// buying by click, keys 1 2 3 and taps, a card you can't afford, ovens baking on their own, 400 mashed clicks (capped, no
+// buying by click, keys 1 to 5 and taps, snowmen and reindeer discovered (??? until then) and bought, a card you can't afford, ovens baking on their own, 400 mashed clicks (capped, no
 // errors), the release build ignoring dev links, the counter / cards / results fitting at 1280x720, 390x844 and 844x390
 // without covering the cookie, a golden cookie caught by a tap, a whole game by a bot (fast clock) through every stage and
 // light to the payoff, Santa's sleigh, the results, Keep baking and Bake again, audio unlock, screenshots in shots/ and
@@ -49,7 +49,7 @@ async function layoutOk(page) {
     }
     for (const card of document.querySelectorAll('.up')) {
       const R = card.getBoundingClientRect();
-      for (const el of card.querySelectorAll('.nm, .fx, .pr, canvas, .own')) { const r = el.getBoundingClientRect(); if (r.left < R.left - 1 || r.right > R.right + 1 || r.top < R.top - 1 || r.bottom > R.bottom + 1) bad.push(`${card.id} ${el.className || el.tagName} spills out`); }
+      for (const el of card.querySelectorAll('.nm, .fx, .pr, canvas, .own')) { const r = el.getBoundingClientRect(); if (!r.width) continue; if (r.left < R.left - 1 || r.right > R.right + 1 || r.top < R.top - 1 || r.bottom > R.bottom + 1) bad.push(`${card.id} ${el.className || el.tagName} spills out`); }
       const rg = document.createRange(); rg.selectNodeContents(card.querySelector('.nm'));
       const nm = rg.getBoundingClientRect(), own = card.querySelector('.own').getBoundingClientRect();
       if (nm.right > own.left + 1 && nm.bottom > own.top + 1 && nm.top < own.bottom - 1 && nm.left < own.right) bad.push(`${card.id} name runs under the count`);
@@ -65,7 +65,7 @@ const tapAt = (page, p) => page.touchscreen.tap(p.x, p.y);
   ok(await page.title() === 'Day 12: Christmas Cookie Clicker', 'page title');
   ok((await page.textContent('#card h1')).includes('Christmas Cookie Clicker') && (await page.textContent('#card .day')).includes('Day 12'), 'start card shows Day 12 and the title');
   ok(await page.textContent('#go') === 'Click to start', 'desktop start button says Click to start');
-  const ctl = await page.textContent('#ctl'); ok(/Space/.test(ctl) && /1/.test(ctl) && /3/.test(ctl) && /golden/.test(ctl), 'card explains Space, 1 2 3 and the golden cookie');
+  const ctl = await page.textContent('#ctl'); ok(/Space/.test(ctl) && /1/.test(ctl) && /5/.test(ctl) && /golden/.test(ctl), 'card explains Space, 1 to 5 and the golden cookie');
   ok((await fits(page, '#card .page, #go')).length === 0, 'card fits 1280x720');
   await wait(700); await page.screenshot({ path: `${out}/desktop-card.png` });
   await page.click('#go'); await wait(200);
@@ -73,6 +73,8 @@ const tapAt = (page, p) => page.touchscreen.tap(p.x, p.y);
   ok(s.audio === 'running', `audio unlocked by the click (${s.audio})`);
   ok(s.cookie.r * 2 >= 200, `the cookie is a big target on desktop (${s.cookie.r * 2} px across)`);
   const lb = await layoutOk(page); ok(lb.length === 0, 'counter and cards fit 1280x720 and cover no cookie ' + lb.join('; '));
+  ok(s.cardMode === 'col' && s.cards.length === 5 && s.cards.every(c => c.h >= 110 && c.w >= 300), `five wide cards in a column (${s.cards.map(c => c.w + 'x' + c.h).join(', ')})`);
+  ok(s.cards.map(c => c.name).join() === 'Candy Cane Clicker,Gingerbread Oven,Elf Helpers,???,???' && !s.cards[3].seen, 'snowmen and reindeer start as ???');
   // clicking the cookie
   await page.evaluate(() => { window.__q = 0; const f = () => { window.__q = Math.max(window.__q, Math.abs(G.ck.q)); requestAnimationFrame(f); }; f(); });
   await page.mouse.click(s.cookie.x, s.cookie.y); await wait(60); s = await st();
@@ -112,6 +114,22 @@ const tapAt = (page, p) => page.touchscreen.tap(p.x, p.y);
   const s = await st(); ok(s.mode === 'card' && !(await page.evaluate(() => !!window.dev)), 'release build ignores dev links');
   await ctx.close();
 }
+// ---- discovering and buying the new cards (dev link: cookies in the jar): keys 4 and 5, a snowman pops up, a reindeer flies
+{
+  const { ctx, page, errs, st } = await open(dev + '?at=cookies:2500&seed=2', DESK); await wait(500);
+  let s = await st();
+  ok(s.cards[3].seen && s.cards[4].seen && s.cards[3].name === 'Snowman Bakers' && s.cards[4].name === 'Reindeer Express', 'baking their price reveals Snowman Bakers and Reindeer Express');
+  ok(/NEW/.test(await page.textContent('#o3')) && /NEW/.test(await page.textContent('#o4')), 'both say NEW until bought');
+  await page.screenshot({ path: `${out}/desktop-discover.png` });
+  const c0 = s.cookies; await page.keyboard.press('5'); await wait(150); s = await st();
+  ok(s.lv[4] === 1 && s.cookies >= c0 - 2000 && s.cookies < c0 - 2000 + 60 && s.express >= 1, `key 5 buys a reindeer for 2,000 and one flies off the roof (${s.express} in the air)`);
+  const c1 = s.cookies; await page.keyboard.press('4'); await wait(150); s = await st();
+  ok(s.lv[3] === 1 && s.snowmen === 1 && s.cookies >= c1 - 150 && s.cookies < c1 - 150 + 60, 'key 4 buys a snowman for 150 and one pops up in the snow');
+  ok(Math.abs(s.cps - 130) < 1e-6 && s.cards[3].cost === 174, `they bake 130 a second together (${s.cps}), and the next snowman costs 174`);
+  await wait(1500); await page.screenshot({ path: `${out}/desktop-snowman.png` });
+  ok(errs.length === 0, 'no errors buying the new cards' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
+  await ctx.close();
+}
 // ---- a golden cookie (dev link): a tap catches it
 {
   const { ctx, page, errs, st } = await open(dev + '?at=gold&seed=3', PHONE);
@@ -133,11 +151,11 @@ const tapAt = (page, p) => page.touchscreen.tap(p.x, p.y);
 // ---- a whole game by the bot, on a fast clock: every stage, every light, the payoff, the results, keep baking, bake again
 {
   const { ctx, page, errs, st } = await open(dev + '?bot=smart&fast=10&seed=5', DESK);
-  const seen = { stage: 0, lights: 0, shots: new Set() };
+  const seen = { stage: 0, lights: 0, express: false, shots: new Set() };
   const t0 = Date.now();
   while (Date.now() - t0 < 60000) {
     const s = await st();
-    seen.stage = Math.max(seen.stage, s.stage); seen.lights = Math.max(seen.lights, s.lights);
+    seen.stage = Math.max(seen.stage, s.stage); seen.lights = Math.max(seen.lights, s.lights); seen.express ||= s.express > 0;
     for (const k of [2, 4]) if (s.stage >= k && !seen.shots.has('s' + k)) { seen.shots.add('s' + k); await wait(900); await page.screenshot({ path: `${out}/desktop-stage${k}.png` }); }
     if (s.mode === 'pay') break;
     await wait(150);
@@ -146,6 +164,7 @@ const tapAt = (page, p) => page.touchscreen.tap(p.x, p.y);
   ok(s.mode === 'pay' && s.baked >= 1e6, `a bot game reaches a million and the payoff (${s.mode}, game time ${s.goalAt && (s.goalAt / 60).toFixed(1)} min)`);
   ok(seen.stage === 4 && s.built.includes('factory') && s.built.includes('hut2'), `the bakery grew through all 4 stages to the factory (${s.built.join(', ')})`);
   ok(s.lights === 4 && s.elves >= 10, `the North Pole lit string by string (${s.lights}) and the elves came out (${s.elves})`);
+  ok(s.lv[3] > 0 && s.lv[4] > 0 && s.snowmen >= Math.min(6, s.lv[3]) && seen.express, `it bought snowmen (${s.lv[3]}, ${s.snowmen} in the snow) and reindeer (${s.lv[4]}), and the Reindeer Express flew`);
   await page.evaluate(() => { G.fast = 1; });
   await page.waitForFunction(() => stats().payoff && stats().payoff.sleigh === 'hover', null, { timeout: 8000 }).catch(() => {});
   await wait(1300); await page.screenshot({ path: `${out}/desktop-payoff.png` });
@@ -162,7 +181,7 @@ const tapAt = (page, p) => page.touchscreen.tap(p.x, p.y);
   ok(s.mode === 'play' && s.delivered && /Delivered/.test(s.goalText) && s.built.includes('factory'), 'Enter keeps baking with the bakery as it was');
   const c0 = s.cookies; await page.mouse.click(s.cookie.x, s.cookie.y); await wait(100); s = await st(); ok(s.cookies > c0, 'and the cookie still bakes');
   await page.evaluate(() => { E.goalAt = E.t; showResults(); }); await wait(500); await page.keyboard.press('r'); await wait(300); s = await st();
-  ok(s.mode === 'play' && s.cookies === 0 && s.lv.join() === '0,0,0' && s.built.join() === 'hut' && !s.delivered, 'R bakes again from a tiny kitchen');
+  ok(s.mode === 'play' && s.cookies === 0 && s.lv.join() === '0,0,0,0,0' && s.built.join() === 'hut' && !s.delivered && s.cards[4].name === '???', 'R bakes again from a tiny kitchen, the new cards hidden again');
   ok(errs.length === 0, 'no errors through a whole game' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   await ctx.close();
 }
@@ -176,7 +195,7 @@ const tapAt = (page, p) => page.touchscreen.tap(p.x, p.y);
   await page.tap('#go'); await wait(250);
   let s = await st(); ok(s.mode === 'play' && s.touch && s.layout.portrait, 'tap starts on a phone, portrait layout');
   ok(s.cookie.r * 2 >= 200, `the cookie is big for thumbs (${s.cookie.r * 2} CSS px across)`);
-  ok(s.cards.every(c => c.w >= 100 && c.h >= 120), `the cards are thumb-sized (${s.cards.map(c => c.w + 'x' + c.h).join(', ')})`);
+  ok(s.cardMode === 'g6' && s.cards.every(c => c.w >= 100 && c.h >= 90), `five thumb-sized cards, 3 + 2 (${s.cards.map(c => c.w + 'x' + c.h).join(', ')})`);
   const lb = await layoutOk(page); ok(lb.length === 0, 'counter and cards fit 390x844 and cover no cookie ' + lb.join('; '));
   for (let k = 0; k < 16; k++) { await tapAt(page, { x: s.cookie.x + (k % 4) * 20 - 30, y: s.cookie.y + (k % 3) * 20 - 20 }); await wait(60); }
   s = await st(); ok(s.cookies === 16, `taps bake (${s.cookies})`);
@@ -210,7 +229,7 @@ const tapAt = (page, p) => page.touchscreen.tap(p.x, p.y);
   await page.tap('#go'); await wait(250);
   let s = await st(); ok(!s.layout.portrait, 'landscape layout on a phone held sideways');
   ok(s.cookie.r * 2 >= 170, `the cookie is big in landscape too (${s.cookie.r * 2} CSS px)`);
-  ok(s.cards.every(c => c.w >= 180 && c.h >= 90), `the cards are thumb-sized (${s.cards.map(c => c.w + 'x' + c.h).join(', ')})`);
+  ok(s.cardMode === 'g2' && s.cards.every(c => c.w >= 100 && c.h >= 90), `five thumb-sized cards in two columns (${s.cards.map(c => c.w + 'x' + c.h).join(', ')})`);
   const lb = await layoutOk(page); ok(lb.length === 0, 'counter and cards fit 844x390 and cover no cookie ' + lb.join('; '));
   for (let k = 0; k < 15; k++) { await tapAt(page, s.cookie); await wait(60); }
   await tapAt(page, s.cards[0]); await wait(100); s = await st(); ok(s.lv[0] === 1 && s.cookies === 0, 'taps bake and buy in landscape');

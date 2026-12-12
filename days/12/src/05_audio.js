@@ -81,6 +81,11 @@ const SFX = {
   buy0(t, n) { const up = Math.min(12, n * 2); [79, 84, 88, 91].forEach((m, k) => tine(t + k * 0.045, m + up % 5, 0.07, AU.bus, 0.7)); SFX.bells(t + 0.04, 0.03); },
   buy1(t, n) { noise(t, 0.35, 'lowpass', 220, 1400, 0.8, env(t, 0.12, 0.03, 0.32)); osc('sine', 90, 140, t, 0.25, env(t, 0.1, 0.02, 0.22)); tine(t + 0.08, 72 + (n % 5) * 2, 0.07, AU.bus, 0.8); tine(t + 0.14, 79 + (n % 5) * 2, 0.05, AU.bus, 0.7); },
   buy2(t) { osc('square', 700, 1250, t, 0.08, env(t, 0.03, 0.004, 0.08)); osc('triangle', 1250, 1500, t + 0.08, 0.07, env(t + 0.08, 0.04, 0.004, 0.07)); SFX.bells(t + 0.05, 0.045); tine(t + 0.1, 86, 0.05, AU.bus, 0.6); },
+  // a snowman: a soft crunch of packed snow and a low wooden "plonk" (the rolling pin); a reindeer: hoof clops and sleigh bells
+  buy3(t, n) { noise(t, 0.16, 'bandpass', 900, 500, 1.2, env(t, 0.09, 0.004, 0.15)); noise(t + 0.09, 0.12, 'bandpass', 1100, 600, 1.2, env(t + 0.09, 0.07, 0.004, 0.11)); tine(t + 0.18, 67 + (n % 5) * 2, 0.07, AU.bus, 0.7); tine(t + 0.26, 74 + (n % 5) * 2, 0.05, AU.bus, 0.6); },
+  buy4(t) { for (let k = 0; k < 4; k++) { const d = k * 0.11; osc('sine', 520, 300, t + d, 0.05, env(t + d, 0.06, 0.002, 0.05)); noise(t + d, 0.03, 'bandpass', 1800, 1500, 2, env(t + d, 0.04, 0.001, 0.03)); } SFX.bells(t + 0.1, 0.07); SFX.bells(t + 0.35, 0.05); },
+  // a new card discovered: a rising sparkly arpeggio
+  unlock(t) { [72, 76, 79, 84, 88, 91].forEach((m, k) => tine(t + k * 0.07, m, 0.07, AU.bus, 1.1)); SFX.bells(t + 0.3, 0.05); },
   bells(t, v = 0.05) { for (let i = 0; i < 9; i++) { const d = i * 0.028 + Math.random() * 0.01; noise(t + d, 0.04, 'highpass', 6500 + Math.random() * 2500, 7000, 1, env(t + d, v * (1 - i / 12), 0.001, 0.05)); } },
   // the bakery grows: a soft poof of snow and the opening of Deck the Halls on the music box
   grow(t) {

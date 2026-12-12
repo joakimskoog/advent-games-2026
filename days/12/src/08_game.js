@@ -8,7 +8,7 @@ const PERF = { last: 0, acc: 0, frames: 0, fps: 60, ms: 16.7, cpu: 0, worst: 0, 
 const G = {
   mode: 'card', t: 0, fast: 1, q: [],
   built: {}, strOn: [null, null, null, null], litK: 0.85, payGlow: 0, payGlowTo: 0, party: false, pileN: 0, pileExtra: null,
-  elves: [], gold: null, sleigh: null, pay: null,
+  elves: [], snowmen: [], express: [], tossAcc: 0, expAcc: 0, gold: null, sleigh: null, pay: null,
   ck: { q: 0, v: 0, s: 1, sTo: 1, hover: 0, flash: 0, ring: -1, held: 0 },
   combo: 0, lastClick: -9, shown: 0, bump: 0, bumpV: 0,
   aur: 0, aurTo: 0, gold2: 0, warm: 0, warmTo: 0, dim: 1, dimTo: 1, flash: 0, snow: 70,
@@ -36,8 +36,9 @@ function newRun() {
   audioUnlock(); windOn(); stopSong();
   // the bakery shrinks back to the tiny kitchen in a puff of snow
   for (const name of Object.keys(G.built)) if (name !== 'hut') { const dx = (BUILDINGS.find(b => b[0] === name) || [0, 0])[1]; poof(bx(dx), LAY.gy - 10, 6, tint(0.9, 0.93, 1, 0.8), 4); }
+  for (const m of G.snowmen) { const p = LAY.snowmen[m.slot]; if (p) poof(p[0], p[1] - 8, 5, tint(0.92, 0.95, 1, 0.85), 3); }
   newGame(nextSeed()); G.games++;
-  Object.assign(G, { built: { hut: -9 }, strOn: [null, null, null, null], litK: 0.85, payGlow: 0, payGlowTo: 0, party: false, pileN: 0, pileExtra: null, elves: [], gold: null, sleigh: null, pay: null,
+  Object.assign(G, { built: { hut: -9 }, strOn: [null, null, null, null], litK: 0.85, payGlow: 0, payGlowTo: 0, party: false, pileN: 0, pileExtra: null, elves: [], snowmen: [], express: [], tossAcc: 0, expAcc: 0, gold: null, sleigh: null, pay: null,
     combo: 0, lastClick: -9, shown: 0, aurTo: 0, warmTo: 0, dimTo: 1, snow: 70, resT: 0, res: null, newBest: false, delivered: false, q: [] });
   buildStrings();
   setMode('play');
@@ -95,6 +96,7 @@ function handleEvents() {
       case 'buy': bought(e); break;
       case 'stage': grow(e.n); break;
       case 'lights': lightString(e.n - 1); break;
+      case 'see': discover(e.i); break;
       case 'gold': spawnGold(e); break;
       case 'frenzy': break;
       case 'frenzyEnd': sfx('frenzyEnd', 0.2); setTxt('fzt', ''); break;
@@ -116,13 +118,35 @@ function bought(e) {
     // an oven: a puff of warm smoke from the bakery and a cookie or two straight out of it
     const ch = chimneys(); if (ch.length) { const [x, y] = ch[(Math.random() * ch.length) | 0]; poof(x, y, 4, tint(0.8, 0.82, 0.95, 0.6), 3); flyCookie(x, y); }
     pop('+OVEN', bx(0), LAY.gy - 56, tint(1, 0.78, 0.5), 1, 1);
-  } else {
+  } else if (e.i === 2) {
     // an elf: one hops out of the door (until ten are out; then the ones out cheer)
     const want = elvesWanted();
     if (G.elves.length < want) addElf(true); else { const el = G.elves[(Math.random() * G.elves.length) | 0]; if (el) { el.hop = 0.4; } }
     pop('+ELF', bx(0), LAY.gy - 56, tint(0.7, 1, 0.7), 1, 1);
+  } else if (e.i === 3) {
+    // a snowman baker: pops up out of the snow (until six stand there; then one of them tosses a cookie)
+    if (G.snowmen.length < Math.min(LAY.snowmen.length, E.lv[3])) addSnowman(true);
+    else { const m = G.snowmen[(Math.random() * G.snowmen.length) | 0]; if (m) tossCookie(m); }
+    const p = LAY.snowmen[Math.min(E.lv[3], LAY.snowmen.length) - 1] || LAY.snowmen[0];
+    pop('+SNOWMAN', p[0], p[1] - 34, tint(0.85, 0.95, 1), 1, 1);
+  } else {
+    // a reindeer: leaps off the roof with a sack of cookies, sleigh bells and all
+    launchExpress();
+    pop('+REINDEER', bx(0), LAY.gy - 64, tint(1, 0.8, 0.7), 1, 1);
   }
 }
+// a card discovered: it flips from ??? to what it is, with a chime and a pop over the bakery
+function discover(i) {
+  const el = $('c' + i); el.classList.remove('new'); void el.offsetWidth; el.classList.add('new');
+  paintIcon(i);
+  HUD.cache = {}; cardsUpdate(false);
+  if (G.mode !== 'play') return;
+  sfx('unlock', 0.3);
+  pop('NEW: ' + UPS[i].name.toUpperCase() + '!', LAY.portrait ? bx(0) : bx(-10), LAY.gy - (LAY.portrait ? 76 : 70), tint(1, 0.92, 0.6), 1, 2.2);
+}
+// the card icons: what it is, or a dark silhouette until it is discovered
+const ICONS = () => [ICON.cane, ICON.oven, ICON.elf, ICON.snowman, ICON.deer];
+function paintIcon(i) { const p = E.seen[i] ? ICONS()[i] : silhouette(ICONS()[i]); $('i' + i).getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(p.d.buffer.slice(0)), p.w, p.h), 0, 0); }
 // the bakery grows (stage n): 1 the brick oven, 2 the shop, 3 a second floor and lamps, 4 the factory
 function grow(n) {
   const name = ['oven', 'shop', 'hut2', 'factory'][n - 1]; if (!name) return;
@@ -203,6 +227,46 @@ function elvesUpdate(dt) {
   }
 }
 
+// ---- snowman bakers: one pops up for every snowman bought (six at most) and they toss cookies onto the pile, more the more there are
+function addSnowman(fresh) {
+  const slot = G.snowmen.length, p = LAY.snowmen[slot]; if (!p) return;
+  G.snowmen.push({ slot, t0: fresh ? G.t : G.t - 9, toss: 0 });
+  if (fresh) { poof(p[0], p[1] - 4, 8, tint(0.92, 0.95, 1, 0.85), 3); sparkles(p[0], p[1] - 16, 6, [WHITE], 30, 0.5); }
+}
+function tossCookie(m) {
+  const p = LAY.snowmen[m.slot]; if (!p) return;
+  m.toss = 0.45; flyCookie(p[0] + (p[0] < LAY.cookie[0] ? 4 : -4), p[1] - 24);
+}
+function snowmenUpdate(dt) {
+  const want = Math.min(LAY.snowmen.length, E.lv[3]);
+  while (G.snowmen.length < want) addSnowman(G.mode === 'play' && want - G.snowmen.length === 1);
+  for (const m of G.snowmen) if (m.toss > 0) m.toss -= dt;
+  if ((G.mode === 'play' || G.mode === 'pay') && G.snowmen.length) {
+    G.tossAcc += dt * Math.min(2.2, 0.3 + 0.1 * E.lv[3]) * (E.frenzy > 0 ? 2 : 1);
+    while (G.tossAcc >= 1) { G.tossAcc -= 1; const m = G.snowmen[(Math.random() * G.snowmen.length) | 0]; if (G.t - m.t0 > 0.7 && m.toss <= 0) tossCookie(m); }
+  }
+}
+// ---- the Reindeer Express: flights leave the roof more often the more reindeer you have (three in the air at most)
+function launchExpress() {
+  if (G.express.length >= 3) return;
+  const dir = Math.random() < 0.5 ? -1 : 1, x0 = bx(vr(-14, 14)), y0 = LAY.gy - vr(36, 46), S = LAY.sky;
+  const x3 = dir > 0 ? Math.max(LAY.ox + (LAY.portrait ? 150 : 250), x0) + 40 : LAY.ox - 40, y3 = vr(S.y0, S.y1);
+  G.express.push({ dir, a: 0, T: vr(2.6, 3.4), ph: Math.random() * 9, p0: [x0, y0], p1: [x0 + dir * 10, y0 - 30], p2: [lerp(x0, x3, 0.55), y3 - 8], p3: [x3, y3] });
+  if (G.mode === 'play') sfx('buy4', 0.6);
+}
+function expressUpdate(dt) {
+  for (const f of G.express) {
+    f.a += dt;
+    if (Math.random() < dt * 16) { const [x, y] = expressAt(f); part({ k: Math.random() < 0.4 ? 'twinkle' : 'spark', x: x - f.dir * 12, y: y - 8 + vr(-2, 2), vx: -f.dir * vr(2, 8), vy: vr(-2, 6), drag: 1.5, life: vr(0.4, 0.8), c: [tint(1, 0.9, 0.5), WHITE][(Math.random() * 2) | 0], add: true, s: 1 }); }
+  }
+  G.express = G.express.filter(f => f.a < f.T);
+  const n = E.lv[4];
+  if (n > 0 && (G.mode === 'play' || G.mode === 'pay')) {
+    G.expAcc += dt * Math.min(0.9, 0.16 + 0.06 * n);
+    if (G.expAcc >= 1) { G.expAcc -= 1; launchExpress(); }
+  }
+}
+
 // ---- the bakery at work: smoke from every chimney and cookies flying out of them onto the pile, more the more it bakes
 function flyCookie(x, y, to, spr) {
   const [px, py] = to || LAY.pile, tx = px + vr(-10, 10), ty = py - vr(4, 14), T = vr(0.7, 1.0), g = 220;
@@ -279,7 +343,8 @@ function showResults() {
   if (G.newBest) { G.best = s; saveBest(); }
   $('resN').textContent = fmtTime(s);
   $('resB').innerHTML = `Best ${fmtTime(G.best)}` + (G.newBest && hadBest ? '<span class="nb">New best!</span>' : '');
-  $('resHint').textContent = `${commas(E.counted)} clicks · ${E.lv[1]} ovens · ${E.lv[2]} elves · ${E.caught} golden cookie${E.caught === 1 ? '' : 's'}`;
+  const L = E.lv, pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  $('resHint').textContent = `${pl(E.counted, 'click', 'clicks')} · ${pl(L[1], 'oven', 'ovens')} · ${pl(L[2], 'elf', 'elves')} · ${pl(L[3], 'snowman', 'snowmen')} · ${L[4]} reindeer · ${pl(E.caught, 'golden cookie', 'golden cookies')}`;
   $('res').classList.remove('hide');
 }
 function primary() { if (G.mode === 'results' && G.resT > 0.35) keepBaking(); }
@@ -323,7 +388,7 @@ function initInput() {
   });
   cv.addEventListener('pointerleave', () => { G.ck.sTo = 1; });
   // cards buy on press (quick on phones, and works while another finger is on the cookie)
-  for (let i = 0; i < 3; i++) $('c' + i).addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); buyCard(i); });
+  for (let i = 0; i < UPS.length; i++) $('c' + i).addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); buyCard(i); });
   $('go').addEventListener('click', startGame);
   $('again').addEventListener('click', () => { if (G.resT > 0.35) primary(); });
   $('over2').addEventListener('click', () => { if (G.resT > 0.35) bakeAgain(); });
@@ -337,7 +402,7 @@ function initInput() {
       if (G.mode === 'play' || G.mode === 'pay') { clickCookie(); G.ck.held = 1; }
       return;
     }
-    const m = /^(?:Digit|Numpad)([1-3])$/.exec(code) || (/^[1-3]$/.test(k) ? [0, k] : null);
+    const m = /^(?:Digit|Numpad)([1-5])$/.exec(code) || (/^[1-5]$/.test(k) ? [0, k] : null);
     if (m) { e.preventDefault(); if (!e.repeat && G.mode === 'play') buyCard(+m[1] - 1); return; }
     if (k === 'Enter') {
       e.preventDefault(); if (e.repeat) return;
@@ -354,7 +419,7 @@ function initInput() {
 function controlsText() {
   $('ctl').innerHTML = IN.touch
     ? '<b>Tap the giant cookie</b> to bake. <b>Tap a card</b> to buy an upgrade.<br>Tap the <b>golden cookie</b> when it appears!'
-    : '<b>Click the giant cookie</b> or press <b>Space</b> to bake.<br><b>Click a card</b> or press <b>1</b> <b>2</b> <b>3</b> to buy. Catch the <b>golden cookie</b>!';
+    : '<b>Click the giant cookie</b> or press <b>Space</b> to bake.<br><b>Click a card</b> or press <b>1</b> to <b>5</b> to buy. Catch the <b>golden cookie</b>!';
   $('go').textContent = IN.touch ? 'Tap to start' : 'Click to start';
 }
 
@@ -385,15 +450,17 @@ function hudUpdate(dt) {
   cardsUpdate(false);
 }
 function cardsUpdate(force) {
-  if (force) HUD.cache = {};
-  for (let i = 0; i < 3; i++) {
-    const c = cost(i), el = $('c' + i), can = E.cookies >= c && G.mode === 'play';
-    setCls(el, 'can', can);
-    setTxt('p' + i, c < 1e6 ? commas(c) : fmtS(c));
-    setTxt('o' + i, String(E.lv[i]));
+  if (force) { HUD.cache = {}; for (let i = 0; i < UPS.length; i++) paintIcon(i); }
+  for (let i = 0; i < UPS.length; i++) {
+    const c = cost(i), el = $('c' + i), seen = E.seen[i], can = seen && E.cookies >= c && G.mode === 'play';
+    setCls(el, 'can', can); setCls(el, 'lock', !seen); setCls(el, 'fresh', seen && i >= 3 && E.lv[i] === 0);
+    if (i >= 3) setTxt('n' + i, seen ? UPS[i].name : '???');
+    setTxt('p' + i, c < (LAY.compact ? 1e4 : 1e6) ? commas(c) : fmtS(c));
+    setTxt('o' + i, seen && i >= 3 && E.lv[i] === 0 ? 'NEW' : String(E.lv[i]));
     const fk = can ? 100 : Math.floor(sat(E.cookies / c) * 50) * 2;
     if (HUD.cache['fl' + i] !== fk) { HUD.cache['fl' + i] = fk; $('fl' + i).style.width = fk + '%'; }
-    const fx = i === 0 ? `Clicks x2 <small>now ${fmtS(Math.pow(2, E.lv[0]))} a click</small>` : i === 1 ? `+${fmtRate(ovenRate())} cookies/s <small>each</small>` : `Ovens bake 30% faster <small>${fmtRate(E.lv[1] * ovenRate() * ELF_BOOST)}/s more</small>`;
+    const fx = !seen ? 'Keep baking to find out' : i === 0 ? `Clicks x2 <small>now ${fmtS(Math.pow(2, E.lv[0]))} a click</small>` : i === 1 ? `+${fmtRate(ovenRate())} cookies/s <small>each</small>`
+      : i === 2 ? `Ovens bake 30% faster <small>${fmtRate(E.lv[1] * ovenRate() * ELF_BOOST)}/s more</small>` : `+${fmtRate(UPS[i].cps)} cookies/s <small>each, ${i === 3 ? 'out in the snow' : 'flown in by sleigh'}</small>`;
     setTxt('x' + i, fx, true);
   }
 }
@@ -415,7 +482,7 @@ function frame(now) {
   payoffUpdate(dt);
   // behind the start card the cookie bounces now and then, crumbs and all (silent)
   if (G.mode === 'card') { G.attract -= dt; if (G.attract <= 0) { G.attract = vr(0.5, 1.1); attractClick(); } }
-  cookieUpdate(dt); goldUpdate(dt); elvesUpdate(dt); bakeryUpdate(dt); updateParts(dt);
+  cookieUpdate(dt); goldUpdate(dt); elvesUpdate(dt); snowmenUpdate(dt); expressUpdate(dt); bakeryUpdate(dt); updateParts(dt);
   updateSnow(dt, G.snow, G.party ? 0.3 : 0.15);
   G.dim = damp(G.dim, G.dimTo, 3, dt); G.aur = damp(G.aur, Math.max(G.aurTo, E.frenzy > 0 ? 0.55 : 0), 1.2, dt); G.warm = damp(G.warm, G.warmTo, 1.5, dt);
   G.gold2 = damp(G.gold2, E.frenzy > 0 ? 1 : 0, 3, dt); G.payGlow = damp(G.payGlow, G.payGlowTo, 2, dt);
@@ -450,12 +517,12 @@ function sceneLights() {
 }
 
 window.stats = () => {
-  const cards = [0, 1, 2].map(i => { const r = $('c' + i).getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), w: Math.round(r.width), h: Math.round(r.height), cost: cost(i), own: E.lv[i], can: E.cookies >= cost(i) }; });
+  const cards = UPS.map((u, i) => { const r = $('c' + i).getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), w: Math.round(r.width), h: Math.round(r.height), cost: cost(i), own: E.lv[i], can: canBuy(i), seen: E.seen[i], name: $('c' + i).querySelector('.nm').textContent }; });
   const [ccx, ccy] = toCss(...LAY.cookie), gold = G.gold && !G.gold.caught ? (([x, y]) => ({ x: Math.round(x), y: Math.round(y), r: Math.round(GOLD_HIT * R.px) }))(toCss(G.gold.x, G.gold.y)) : null;
   return {
     mode: G.mode, cookies: Math.floor(E.cookies), baked: Math.floor(E.baked), cps: +cps().toFixed(2), clickPower: clickPower(), lv: E.lv.slice(), clicks: E.clicks, counted: E.counted,
     frenzy: +E.frenzy.toFixed(2), caught: E.caught, golds: E.golds, gold, goal: GOAL, goalAt: E.goalAt, t: +E.t.toFixed(2), stage: E.stage, lights: E.lights,
-    built: Object.keys(G.built).filter(k => G.built[k] != null && G.t >= G.built[k]), elves: G.elves.length, pile: G.pileN, best: G.best, newBest: G.newBest, delivered: G.delivered,
+    built: Object.keys(G.built).filter(k => G.built[k] != null && G.t >= G.built[k]), elves: G.elves.length, snowmen: G.snowmen.length, express: G.express.length, cardMode: ['g6', 'g2'].find(c => $('cards').classList.contains(c)) || 'col', pile: G.pileN, best: G.best, newBest: G.newBest, delivered: G.delivered,
     shown: $('cv').textContent, rate: $('rv').textContent, goalText: $('gl2').textContent,
     cookie: { x: Math.round(ccx), y: Math.round(ccy), r: Math.round(COOKIE_HIT * R.px) }, cards,
     payoff: G.pay ? { t: +G.pay.t.toFixed(2), song: G.pay.song, sleigh: G.sleigh ? G.sleigh.phase : null, ho: G.pay.ho, results: G.pay.res } : null,

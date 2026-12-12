@@ -1,16 +1,17 @@
 // =====================================================================================
 //  Layout and drawing. Two scenes in game pixels: landscape (the giant cookie on the left, the
-//  bakery on the right, 250x170, the upgrade cards in a column right of it) and portrait (the
-//  counter in the sky, the bakery across the middle, the giant cookie in front, 150x240, the
-//  cards in a row below). resize() picks the orientation and the biggest whole-number pixels that
+//  bakery on the right, 250x170, the upgrade cards beside it) and portrait (the counter in the
+//  sky, the bakery across the middle, the giant cookie in front, 150x240, the cards below). resize() picks the orientation and the biggest whole-number pixels that
 //  fit; layout() places everything, and the HTML counter, cards and results card over it.
 //  Extra screen just shows more sky and snow.
 // =====================================================================================
 const SCN = { land: [250, 170], port: [150, 240] };
-const LAY = { portrait: false, ox: 0, oy: 0, hor: 100, gy: 108, vx: 178, cookie: [60, 108], pile: [0, 0], moon: [0, 0], lamps: [], hud: null, gold: null, res: null, safe: null, ui: null, scene: null };
+const LAY = { portrait: false, ox: 0, oy: 0, hor: 100, gy: 108, vx: 178, cookie: [60, 108], pile: [0, 0], moon: [0, 0], lamps: [], snowmen: [], hud: null, gold: null, res: null, safe: null, ui: null, scene: null };
 const COOKIE_HIT = 47, GOLD_HIT = 17;
-// the HTML around the scene, in CSS pixels: the card column (landscape) or row (portrait)
-function uiSize(cw, ch, portrait) { return portrait ? { w: cw, h: clamp(ch * 0.24, 150, 210) } : { w: clamp(cw * 0.3, 220, 340), h: ch }; }
+// the HTML around the scene, in CSS pixels: the cards beside it (landscape) or under it (portrait, two rows)
+function uiSize(cw, ch, portrait) { return portrait ? { w: cw, h: clamp(ch * 0.27, 180, 236) } : { w: clamp(cw * 0.3, 220, 340), h: ch }; }
+// where snowman bakers stand (feet), in the order they come out: the snow in front of the shop (landscape), beside the cookie (portrait)
+const SNOWMEN = { land: [[200, 146], [221, 136], [239, 150], [189, 160], [211, 163], [231, 166]], port: [[137, 160], [13, 178], [140, 196], [14, 208], [136, 232], [15, 236]] };
 function pickLayout(cw, ch, dpr, ins) {
   const force = DEV ? PARAMS.get('side') : null;
   const portrait = force ? force === 'port' : ch > cw * 1.05;
@@ -28,14 +29,17 @@ function layout() {
   if (!P) {
     LAY.hor = oy + 100; LAY.gy = oy + 108; LAY.vx = ox + 184; LAY.cookie = [ox + 58, oy + 110];
     LAY.pile = [ox + 121, oy + 141]; LAY.moon = [ox + 234, oy + 17]; LAY.lamps = [LAY.vx + 62];
+    LAY.sky = { y0: oy + 6, y1: oy + 34 };
     LAY.hud = { x: ox + 3, y: oy + 3, w: 116, h: 52 };
     LAY.gold = { x: ox + 118, y: oy + 22, w: 122, h: 52 };
   } else {
     LAY.hor = oy + 118; LAY.gy = oy + 125; LAY.vx = ox + 75; LAY.cookie = [ox + 75, oy + 186];
     LAY.pile = [ox + 17, oy + 148]; LAY.moon = [ox + 22, oy + 58]; LAY.lamps = [LAY.vx + 64];
+    LAY.sky = { y0: oy + 50, y1: oy + 72 };
     LAY.hud = { x: ox + 2, y: oy + 2, w: 146, h: 42 };
     LAY.gold = { x: ox + 14, y: oy + 54, w: 122, h: 48 };
   }
+  LAY.snowmen = SNOWMEN[P ? 'port' : 'land'].map(([x, y]) => [ox + x, oy + y]);
   placeHtml();
 }
 // the bakery's buildings: [name, x offset from the village centre]
@@ -82,11 +86,19 @@ function placeHtml() {
   Object.assign(hud.style, { left: x0 + 'px', top: y0 + 'px', width: w + 'px', height: ht + 'px' });
   hud.style.setProperty('--cv', Math.round(clamp(ht * (P ? 0.42 : 0.34), 22, 52)) + 'px');
   hud.style.setProperty('--cl', Math.round(clamp(ht * 0.16, 12, 19)) + 'px');
-  // the cards: a column right of the scene, or a row under it
-  const cards = $('cards');
-  if (P) Object.assign(cards.style, { left: ins.l + 'px', top: (ch - ins.b - u.h) + 'px', width: (cw - ins.l - ins.r) + 'px', height: u.h + 'px' });
-  else Object.assign(cards.style, { left: (cw - ins.r - u.w) + 'px', top: ins.t + 'px', width: u.w + 'px', height: (ch - ins.t - ins.b) + 'px' });
-  const k = P ? clamp((cw - ins.l - ins.r) / 390, 0.82, 1.3) : clamp(Math.min(u.w / 280, (ch - ins.t - ins.b) / 420), 0.78, 1.35);
+  // the cards: under the scene in two rows (3 + 2), or beside it: one column of wide cards when they get at least
+  // 104 px of height each, else two columns of compact ones (a phone held sideways)
+  const cards = $('cards'), n = UPS.length, W = cw - ins.l - ins.r, H = ch - ins.t - ins.b;
+  if (P) Object.assign(cards.style, { left: ins.l + 'px', top: (ch - ins.b - u.h) + 'px', width: W + 'px', height: u.h + 'px' });
+  else Object.assign(cards.style, { left: (cw - ins.r - u.w) + 'px', top: ins.t + 'px', width: u.w + 'px', height: H + 'px' });
+  const colH = (H - 16 - 8 * (n - 1)) / n, mode = P ? 'g6' : colH >= 104 ? 'col' : 'g2';
+  LAY.compact = mode !== 'col'; HUD.cache = {};
+  cards.classList.toggle('grid', mode !== 'col'); cards.classList.toggle('g6', mode === 'g6'); cards.classList.toggle('g2', mode === 'g2');
+  let k;
+  if (mode === 'g6') { const cwid = ((W - 16 - 40) / 6) * 2 + 8, rh = (u.h - 14 - 8) / 2; k = Math.min(cwid / 118, rh / 92); }
+  else if (mode === 'g2') { const cwid = (u.w - 24) / 2, rh = (H - 32) / 3; k = Math.min(cwid / 118, rh / 92); }
+  else k = Math.min(u.w / 280, colH / 118);
+  k = clamp(k, 0.8, mode === 'col' ? 1.35 : 1.3);
   cards.style.setProperty('--k', k.toFixed(3));
   // results: where the cards were (landscape), or from the cookie down (portrait), so the lit bakery stays in view
   const res = $('res'); let rr;
@@ -109,8 +121,10 @@ function drawScene() {
   drawSnow(0, snowLights);
   drawBakery(t);
   drawStrings(t);
+  drawExpress(t);
   drawPile(t);
   drawElves(t, false);
+  drawSnowmen(t);
   drawCookie(t);
   drawElves(t, true);
   drawGold(t);
@@ -240,4 +254,31 @@ function drawSleigh(t) {
   for (const pair of [0, 1]) { const [rx, ry] = lead(0, pair); for (let k = 0; k <= 10; k++) { const u = k / 10; quad(Math.round(sx + dir * 12 + (rx - dir * 2 - sx - dir * 12) * u), Math.round(sy - 12 + (ry - 7 - sy + 12) * u + Math.sin(u * PI) * 2), 1, 1, D.x, D.y, 1, 1, C.goldD); } }
   for (const pair of [1, 0]) for (const i of [1, 0]) { const [rx, ry] = lead(i, pair); spr(SPR.deer[(f + pair + i) % 2], rx, ry, i ? shade(WHITE, 0.82) : WHITE, 0, dir < 0); }
   spr(S.wave ? SPR.sleighWave : SPR.sleigh, sx, sy, WHITE, 0, dir < 0);
+}
+
+// snowman bakers: they pop up out of the snow, bob, and now and then toss a fresh cookie onto the pile
+function drawSnowmen(t) {
+  const list = G.snowmen.map(m => ({ m, p: LAY.snowmen[m.slot] })).filter(o => o.p).sort((a, b) => a.p[1] - b.p[1]);
+  for (const { m, p: [x, y] } of list) {
+    const a = G.t - m.t0; if (a < 0) continue;
+    const sh = SPR.dot; quad(x - 6, y, 13, 1, sh.x, sh.y, 1, 1, col('#0a1030', 0.35));
+    const s = SPR.snowman[m.toss > 0 ? 1 : 0], flip = x < LAY.cookie[0];
+    if (a < 0.6) { const u = a / 0.6, k = u < 0.5 ? easeOut(u / 0.5) * 1.15 : 1 + 0.15 * Math.cos((u - 0.5) / 0.5 * PI * 1.5) * (1 - (u - 0.5) / 0.5); sprXY(s, x, y, 1 + (1 - k) * 0.3, k, s.ax, s.ay); continue; }
+    spr(s, x, y - (m.toss > 0 ? 1 : 0), WHITE, 0, flip);
+  }
+}
+// the Reindeer Express: reindeer leap off the bakery's roof with a sack of cookies and fly off over the hills, nose aglow
+function drawExpress(t) {
+  for (const f of G.express) {
+    const [x, y] = expressAt(f), dir = f.dir, fr = ((t * 9 + f.ph) | 0) % 2, X = Math.round(x), Y = Math.round(y);
+    spr(SPR.deer[fr], X, Y, WHITE, 0, dir < 0);
+    spr(SPR.sack, X - dir * 3, Y - 10);
+    const D = SPR.dot, nx = X + dir * 11 - (dir < 0 ? 1 : 0), ny = Y - 11;
+    quad(nx, ny, 1, 1, D.x, D.y, 1, 1, C.red, FX_EMIT);
+    glow(nx + 0.5, ny + 0.5, 4, scaleA(tint(1, 0.3, 0.25), 0.55 + 0.25 * Math.sin(t * 9 + f.ph)));
+  }
+}
+function expressAt(f) {
+  const u = sat(f.a / f.T), e = u * u * (3 - 2 * u) * 0.35 + u * 0.65;
+  return [bez(f.p0[0], f.p1[0], f.p2[0], f.p3[0], e), bez(f.p0[1], f.p1[1], f.p2[1], f.p3[1], e)];
 }

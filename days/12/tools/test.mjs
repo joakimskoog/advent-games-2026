@@ -1,4 +1,5 @@
-// Data and rules tests (Node, no browser): prices, clicks (the rate cap, the doubling), ovens and elves, purchases (never
+// Data and rules tests (Node, no browser): prices, clicks (the rate cap, the doubling), ovens, elves, snowmen and reindeer,
+// cards discovered as you bake (??? until then), purchases (never
 // below zero, the price grows), the bakery's stages, the lights, the goal (once, counted on cookies baked, so spending never
 // loses progress), golden cookies (when they come, frenzy and lucky), number formats, and whole games by players over 24
 // seeds each. The exploit players come first because they are what a lazy player tries: mashing without buying, mashing
@@ -11,7 +12,7 @@ const dir = new URL('../src/', import.meta.url);
 const ctx = { location: { search: '' }, document: { getElementById: () => null }, URLSearchParams, Math, console };
 vm.createContext(ctx);
 vm.runInContext(['01_core.js', '02_logic.js'].map(f => readFileSync(new URL(f, dir), 'utf8')).join('\n') + `
-;globalThis.T = { E, GOAL, UPS, STAGES, LIGHTS, GOLD, FRENZY_MUL, FRENZY_T, CLICK_RATE, CLICK_BURST, OVEN_CPS, ELF_BOOST, newGame, click, buy, tick, bake, catchGold, cost, canBuy, cps, clickPower, ovenRate, stageFor, fmt, fmtS, fmtRate, fmtTime, commas, makeBot, botPick, botStep, botRun, PAL };`, ctx);
+;globalThis.T = { E, GOAL, UPS, STAGES, LIGHTS, GOLD, FRENZY_MUL, FRENZY_T, CLICK_RATE, CLICK_BURST, OVEN_CPS, ELF_BOOST, SEE, newGame, click, buy, tick, bake, catchGold, cost, canBuy, cps, clickPower, ovenRate, stageFor, fmt, fmtS, fmtRate, fmtTime, commas, makeBot, botPick, botStep, botRun, PAL };`, ctx);
 const T = ctx.T, E = T.E;
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL ' + m); } else if (verbose) console.log('ok   ' + m); };
@@ -19,7 +20,7 @@ const evs = k => E.ev.filter(e => e.k === k);
 
 // ---- data
 ok(T.GOAL === 1000000, 'the delivery is a million cookies');
-ok(T.UPS.length === 3 && T.UPS.map(u => u.id).join() === 'cane,oven,elf', 'three upgrades: candy cane, oven, elves');
+ok(T.UPS.length === 5 && T.UPS.map(u => u.id).join() === 'cane,oven,elf,snowman,deer', 'five upgrades: candy cane, oven, elves, snowmen, reindeer');
 ok(Object.keys(T.PAL).every(k => /^#[0-9a-f]{6}$/.test(T.PAL[k])), 'palette entries are #rrggbb');
 ok(T.STAGES.every((s, i) => i === 0 || s > T.STAGES[i - 1]) && T.LIGHTS.every((s, i) => s > 0 && s < 1 && (i === 0 || s > T.LIGHTS[i - 1])), 'stages and lights rise');
 
@@ -35,7 +36,7 @@ ok(got === 120, 'a fast person (12 a second, both thumbs) never loses a click');
 
 // ---- prices and purchases
 T.newGame(1);
-ok(T.cost(0) === 15 && T.cost(1) === 15 && T.cost(2) === 120, 'first prices: 15, 15, 120');
+ok(T.cost(0) === 15 && T.cost(1) === 15 && T.cost(2) === 120 && T.cost(3) === 150 && T.cost(4) === 2000, 'first prices: 15, 15, 120, 150, 2,000');
 ok(!T.buy(1) && E.lv[1] === 0 && E.cookies === 0, 'nothing is bought without the cookies');
 T.bake(15); ok(T.buy(1) && E.lv[1] === 1 && E.cookies === 0 && evs('buy').length === 1, 'buying an oven spends exactly its price');
 ok(T.cost(1) === Math.ceil(15 * 1.15), 'the next oven costs 15% more');
@@ -47,13 +48,25 @@ for (let k = 0; k < 10; k++) T.buy(1);
 ok(Math.abs(T.cps() - 10 * T.OVEN_CPS) < 1e-9, `ten ovens bake ${10 * T.OVEN_CPS} a second`);
 T.buy(2); ok(Math.abs(T.cps() - 10 * T.OVEN_CPS * 1.3) < 1e-9, 'an elf makes them 30% faster');
 T.buy(2); ok(Math.abs(T.cps() - 10 * T.OVEN_CPS * 1.69) < 1e-9, 'two elves: 69% (it compounds)');
-let cheap = true, bought = 0; T.newGame(2); T.bake(1e9); for (let k = 0; k < 300; k++) { const i = k % 3; const before = E.cookies, c = T.cost(i), did = T.buy(i); bought += did; if ((did ? Math.abs(E.cookies - (before - c)) > 1e-6 * before : E.cookies !== before) || E.cookies < 0) cheap = false; }
+let cheap = true, bought = 0; T.newGame(2); T.bake(1e9); for (let k = 0; k < 300; k++) { const i = k % 5; const before = E.cookies, c = T.cost(i), did = T.buy(i); bought += did; if ((did ? Math.abs(E.cookies - (before - c)) > 1e-6 * before : E.cookies !== before) || E.cookies < 0) cheap = false; }
 ok(cheap && bought > 50 && bought < 300, `every purchase spends exactly its price, one it can't afford spends nothing, and the jar never goes below zero (${bought} bought)`);
 
 // ---- ovens bake over time
-T.newGame(1); T.bake(1e6); E.cookies = 0; E.baked = 0; E.lv = [0, 4, 0];
+T.newGame(1); T.bake(1e6); E.cookies = 0; E.baked = 0; E.lv = [0, 4, 0, 0, 0];
 for (let k = 0; k < 600; k++) T.tick(1 / 60);
 ok(Math.abs(E.baked - 4 * T.OVEN_CPS * 10) < 0.01, `four ovens bake ${4 * T.OVEN_CPS * 10} in 10 s (${E.baked.toFixed(2)})`);
+
+// ---- snowmen and reindeer bake on their own; elves only speed up ovens
+T.newGame(1); E.lv = [0, 0, 0, 3, 2]; ok(Math.abs(T.cps() - (3 * 10 + 2 * 120)) < 1e-9, 'three snowmen and two reindeer bake 270 a second');
+E.lv = [0, 2, 3, 3, 2]; ok(Math.abs(T.cps() - (2 * T.OVEN_CPS * Math.pow(1.3, 3) + 270)) < 1e-9, 'elves make ovens faster, not snowmen or reindeer');
+// ---- cards are discovered as you bake: ??? until you have baked their first price, then a NEW moment, once
+T.newGame(1);
+ok(E.seen.join() === 'true,true,true,false,false', 'the first three cards show from the start; snowmen and reindeer are ???');
+E.cookies = 1e6; ok(!T.canBuy(3) && !T.buy(3) && !T.buy(4) && E.lv[3] === 0, 'a card not discovered yet cannot be bought, even with cookies in the jar');
+T.newGame(1); T.bake(149); ok(!E.seen[3] && evs('see').length === 0, 'snowmen stay hidden at 149 baked');
+T.bake(1); ok(E.seen[3] && !E.seen[4] && evs('see').map(e => e.i).join() === '3', 'and show at 150 baked (their price)');
+T.bake(5000); T.bake(5000); ok(E.seen[4] && evs('see').map(e => e.i).join() === '3,4', 'reindeer show at 2,000; each card is discovered once');
+ok(T.buy(4) && E.lv[4] === 1, 'then they can be bought');
 
 // ---- the bakery's stages
 T.newGame(1); T.bake(1e12); E.ev.length = 0;
@@ -77,12 +90,12 @@ T.newGame(1); T.tick(100, false); ok(evs('gold').length === 0, 'no golden cookie
 let kinds = { frenzy: 0, lucky: 0 };
 for (let s = 1; s <= 400; s++) { T.newGame(s); T.bake(1e9); for (let k = 0; k < 10; k++) T.buy(1); kinds[T.catchGold().kind]++; }
 ok(kinds.frenzy > 200 && kinds.lucky > 120, `golden cookies: ${kinds.frenzy} frenzies, ${kinds.lucky} lucky batches in 400`);
-T.newGame(1); E.lv = [2, 10, 0]; E.ev.length = 0; E.rnd = () => 0.1; T.catchGold();
+T.newGame(1); E.lv = [2, 10, 0, 0, 0]; E.ev.length = 0; E.rnd = () => 0.1; T.catchGold();
 ok(E.frenzy === T.FRENZY_T && T.clickPower() === 4 * T.FRENZY_MUL && Math.abs(T.cps() - 10 * T.OVEN_CPS * T.FRENZY_MUL) < 1e-9, `a frenzy: clicks and ovens x${T.FRENZY_MUL} for ${T.FRENZY_T} s`);
 const b0 = E.baked; for (let k = 0; k < T.FRENZY_T * 10 + 20; k++) T.tick(0.1);
 ok(E.frenzy === 0 && evs('frenzyEnd').length === 1, 'and then it ends');
 ok(Math.abs(E.baked - b0 - (10 * T.OVEN_CPS * (T.FRENZY_T * T.FRENZY_MUL + 2))) < 0.5, 'the frenzy baked exactly its share');
-T.newGame(1); E.lv = [0, 10, 0]; E.rnd = () => 0.9; const lk = T.catchGold();
+T.newGame(1); E.lv = [0, 10, 0, 0, 0]; E.rnd = () => 0.9; const lk = T.catchGold();
 ok(lk.kind === 'lucky' && lk.n === Math.round(10 * T.OVEN_CPS * 60 + 60), `a lucky batch is about a minute of baking (${lk.n})`);
 T.newGame(1); E.rnd = () => 0.9; ok(T.catchGold().n === 77 + 0 || T.E.baked >= 77, 'and never less than 77');
 
@@ -112,10 +125,30 @@ const P = rep;
 ok(P['mashing, never buys'].min === Infinity, 'mashing without buying never delivers within an hour');
 ok(P['mashing + ovens only'].min === Infinity, 'ovens without elves or canes never deliver within an hour');
 ok(P['mashing + one candy cane only'].min > 15 * 60, `candy canes alone take over 15 minutes (${m(P['mashing + one candy cane only'].min)})`);
-ok(P['mash + buy what lights up'].min > 3.5 * 60 && P['mash + buy what lights up'].med < 9 * 60, `mashing and buying whatever lights up: never under 3.5 min, typically under 9 (median ${m(P['mash + buy what lights up'].med)})`);
-ok(P['thinking (5 clicks/s)'].med < P['mash + buy what lights up'].med, 'thinking beats mashing and buying whatever lights up');
-ok(P['thinking (5 clicks/s)'].min > 2.5 * 60 && P['thinking (5 clicks/s)'].med < 6 * 60, `a thinking player delivers in about ${m(P['thinking (5 clicks/s)'].med)} min (never under 2.5)`);
-ok(P['idle (1 click/s)'].med < 15 * 60, `even an idle player gets there (median ${m(P['idle (1 click/s)'].med)} min)`);
+ok(P['mash + buy what lights up'].min > 3 * 60 && P['mash + buy what lights up'].med < 6 * 60, `mashing and buying whatever lights up: never under 3 min, typically under 6 (median ${m(P['mash + buy what lights up'].med)})`);
+ok(P['thinking (5 clicks/s)'].med < P['mash + buy what lights up'].med * 0.75, 'thinking clearly beats mashing and buying whatever lights up');
+ok(P['thinking (5 clicks/s)'].min > 2 * 60 && P['thinking (5 clicks/s)'].med < 4 * 60, `a thinking player delivers in about ${m(P['thinking (5 clicks/s)'].med)} min (never under 2)`);
+ok(P['lazy, slow clicks'].med < 6.5 * 60, `a lazy player gets there in ${m(P['lazy, slow clicks'].med)} min`);
+ok(P['idle (1 click/s)'].med < 10 * 60, `even an idle player gets there (median ${m(P['idle (1 click/s)'].med)} min)`);
+
+// ---- pace: never a long wait with nothing to buy, and the new things keep coming (lazy player, 3 clicks a second)
+{
+  const waits = [], snow = [], deer = [], stage4 = [];
+  for (let s = 1; s <= 24; s++) {
+    T.newGame(s); const b = T.makeBot('cheap', 3, 0.5); let last = 0, wait = 0, fs = null, fd = null, st = null;
+    while (E.goalAt == null && E.t < 3600) {
+      T.botStep(b, 0.1);
+      for (const e of E.ev) { if (e.k === 'buy') { wait = Math.max(wait, E.t - last); last = E.t; if (e.i === 3 && fs == null) fs = E.t; if (e.i === 4 && fd == null) fd = E.t; } if (e.k === 'stage' && e.n === 4) st = E.t / E.goalAt; }
+      E.ev.length = 0;
+    }
+    waits.push(wait); snow.push(fs); deer.push(fd); stage4.push(E.lv[1] >= T.STAGES[3] ? 1 : 0);
+  }
+  const med = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+  console.log(`Pace (lazy player): longest wait between purchases median ${med(waits).toFixed(0)} s (worst ${Math.max(...waits).toFixed(0)} s); first snowman ${med(snow).toFixed(0)} s; first reindeer ${med(deer).toFixed(0)} s`);
+  ok(Math.max(...waits) <= 25, `never more than 25 s without something to buy (worst ${Math.max(...waits).toFixed(0)} s)`);
+  ok(snow.every(t => t != null && t < 120) && deer.every(t => t != null && t < 240), 'every game buys a snowman within 2 min and a reindeer within 4');
+  ok(stage4.every(Boolean), 'and grows the bakery all the way to the factory');
+}
 
 console.log(fails ? `${fails}/${n} FAILED` : `all ${n} tests passed`);
 process.exit(fails ? 1 : 0);

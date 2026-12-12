@@ -390,6 +390,44 @@ function paintDeer(f) {
   return addSpr(p.outline(C.ink), 12, 18);
 }
 
+// =====================================================================================
+//  Snowman bakers: three snowballs, a chef's toque, coal eyes, a carrot nose, a red scarf and
+//  stick arms. Frame 0 holds a rolling pin; frame 1 tosses a cookie up (arms high).
+//  The Reindeer Express: a cookie sack the flying reindeer carry on their backs.
+// =====================================================================================
+const CARROT = col('#f08a2a'), CARROTD = col('#c0561a');
+function paintSnowman(f) {
+  const p = new Pix(21, 30), cx = 10, by = 29;
+  // stick arms behind the body: down and out holding a tray, or up tossing a cookie
+  if (f) { p.line(cx - 4, by - 13, cx - 8, by - 19, C.woodD); p.line(cx + 4, by - 13, cx + 8, by - 19, C.woodD); p.px(cx - 9, by - 20, C.woodD); p.px(cx + 9, by - 21, C.woodD); p.px(cx + 9, by - 20, C.woodD); }
+  else { p.line(cx - 4, by - 13, cx - 7, by - 10, C.woodD); p.line(cx + 4, by - 13, cx + 7, by - 10, C.woodD); }
+  // three snowballs, shaded on the lower right
+  const ball = (x, y, rx, ry) => { p.ell(x, y, rx, ry, C.snow); for (let j = -ry - 1; j <= ry + 1; j++) for (let i = -rx - 1; i <= rx + 1; i++) if (p.get(Math.round(x + i), Math.round(y + j)) === C.snow && i * 0.5 + j > ry * 0.45) p.px(x + i, y + j, C.snowS); };
+  ball(cx, by - 5, 6.2, 4.8); ball(cx, by - 12.5, 4.7, 3.9); ball(cx, by - 19, 3.8, 3.4);
+  p.px(cx - 3, by - 7, WHITE); p.px(cx - 2, by - 14, WHITE);
+  // face: coal eyes, a carrot nose pointing right, a coal smile
+  p.px(cx - 1, by - 20, C.ink); p.px(cx + 2, by - 20, C.ink);
+  p.px(cx + 1, by - 19, CARROT); p.px(cx + 2, by - 19, CARROT); p.px(cx + 3, by - 19, CARROT); p.px(cx + 4, by - 19, CARROTD);
+  p.px(cx - 1, by - 17, C.ink2); p.px(cx, by - 16.6, C.ink2); p.px(cx + 1, by - 17, C.ink2);
+  // coal buttons, a red scarf with a tail
+  p.px(cx, by - 12, C.ink); p.px(cx, by - 9, C.ink); p.px(cx, by - 5, C.ink);
+  p.rect(cx - 4, by - 15, 9, 2, C.red); p.rect(cx - 3, by - 15, 3, 1, C.redL); p.rect(cx - 4, by - 13, 2, 3, C.red); p.px(cx - 4, by - 11, C.redD); p.px(cx + 4, by - 14, C.redD);
+  // the chef's toque: a shaded band and a puffy top, wider than the band
+  p.rect(cx - 3, by - 23, 7, 2, C.icing); p.rect(cx - 3, by - 22, 7, 1, C.icingS);
+  p.ell(cx - 2.6, by - 25.2, 2.9, 2.4, C.icing); p.ell(cx + 2.6, by - 25.2, 2.9, 2.4, C.icing); p.ell(cx, by - 26.4, 2.8, 2.2, C.icing);
+  p.px(cx - 1, by - 24, C.icingS); p.px(cx + 1, by - 25, C.icingS); p.px(cx + 4, by - 24, C.icingS); p.px(cx + 5, by - 25, C.icingS); p.px(cx - 3, by - 27, WHITE);
+  // a tray of two cookies held in front, or a cookie tossed up high
+  if (f) { p.ell(cx + 9, by - 25, 1.8, 1.8, C.dough); p.px(cx + 8, by - 26, C.doughL); }
+  else { p.rect(cx - 6, by - 10, 13, 1, col('#c8ccd8')); p.rect(cx - 6, by - 9, 13, 1, C.stone); for (const x of [cx - 4, cx + 1]) { p.rect(x, by - 12, 4, 2, C.dough); p.px(x + 1, by - 12, C.doughL); p.px(x + 2, by - 11, C.doughD); } }
+  return addSpr(p.outline(C.ink), cx, by);
+}
+function paintSack() {
+  const p = new Pix(9, 9);
+  p.ell(4.5, 5.5, 3.6, 3.2, C.sack); p.px(6, 7, C.sackD); p.px(5, 8, C.sackD); p.px(7, 6, C.sackD);
+  p.rect(3, 1, 3, 2, C.dough); p.px(4, 1, C.doughL); p.rect(3, 3, 3, 1, C.red);
+  return addSpr(p.outline(C.ink), 4, 8);
+}
+
 // ---- a 3x5 pixel font with a baked outline (pops over the scene)
 const FONT = {
   '0': '###/#.#/#.#/#.#/###', '1': '.#./##./.#./.#./###', '2': '###/..#/###/#../###', '3': '###/..#/.##/..#/###', '4': '#.#/#.#/###/..#/..#', '5': '###/#../###/..#/###',
@@ -454,6 +492,34 @@ function iconElf() {
   p.rect(8, 21, 8, 3, C.green); p.rect(11, 21, 2, 2, C.gold);
   return p.outline(C.ink);
 }
+function iconSnowman() {
+  const p = new Pix(24, 24);
+  p.line(6, 16, 2, 13, C.woodD); p.line(18, 16, 22, 13, C.woodD);
+  p.ell(12, 19.5, 6.5, 4, C.snow); p.ell(12, 12.5, 4.6, 3.8, C.snow);
+  for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) if (p.get(x, y) === C.snow && (x - 12) * 0.5 + (y - 19) > 1.6 && y > 16) p.px(x, y, C.snowS);
+  p.px(10, 12, C.ink); p.px(14, 12, C.ink); p.rect(12, 13, 3, 1, CARROT); p.px(15, 13, CARROTD); p.px(11, 15, C.ink2); p.px(13, 15, C.ink2);
+  p.rect(7, 16, 10, 2, C.red); p.rect(8, 18, 2, 3, C.red); p.px(9, 16, C.redL);
+  p.px(12, 20, C.ink);
+  p.rect(9, 5, 7, 4, C.icing); p.rect(9, 8, 7, 1, C.icingS); p.ell(9.5, 4.5, 3, 2.4, C.icing); p.ell(15.5, 4.5, 3, 2.4, C.icing); p.ell(12.5, 3.2, 2.8, 2.2, C.icing); p.px(11, 6, C.icingS); p.px(14, 5, C.icingS); p.px(17, 5, C.icingS);
+  return p.outline(C.ink);
+}
+function iconDeer() {
+  const p = new Pix(24, 24);
+  // antlers
+  p.line(8, 8, 4, 1, C.antler, 1.4); p.line(6, 4, 2, 4, C.antler); p.line(16, 8, 20, 1, C.antler, 1.4); p.line(18, 4, 22, 4, C.antler);
+  // ears, head, muzzle
+  p.ell(5, 10, 2.5, 1.5, C.fur); p.ell(19, 10, 2.5, 1.5, C.fur);
+  p.ell(12, 13, 6, 5.5, C.furL); p.ell(12, 18.5, 4.2, 3.3, C.furLL);
+  p.px(9, 12, C.ink); p.px(15, 12, C.ink); p.px(9, 11, WHITE); p.px(15, 11, WHITE);
+  // the red nose, shining
+  p.ell(12, 17, 2.2, 1.8, C.red); p.px(11, 16, C.redL); p.px(12, 16, WHITE);
+  p.rect(10, 20, 4, 1, C.woodD);
+  // a gold bell collar
+  p.rect(7, 22, 10, 2, C.red); p.ell(12, 22.5, 1.5, 1.3, C.gold);
+  return p.outline(C.ink);
+}
+// a silhouette of an icon, for cards not yet discovered
+function silhouette(p) { const o = new Pix(p.w, p.h); for (let i = 0; i < p.d.length; i++) if (p.d[i]) o.d[i] = p.d[i] === C.ink ? col('#140c24') : col('#4a3a5a'); return o; }
 function toCanvas(p) {
   const cv = document.createElement('canvas'); cv.width = p.w; cv.height = p.h;
   cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(p.d.buffer.slice(0)), p.w, p.h), 0, 0);
@@ -472,5 +538,6 @@ function buildArt() {
   SPR.elf.cheer = paintElf('cheer'); SPR.elf.wave0 = paintElf('wave', 0); SPR.elf.wave1 = paintElf('wave', 1); SPR.elf.idle = paintElf('idle');
   SPR.sleigh = paintSleigh(false); SPR.sleighWave = paintSleigh(true);
   SPR.deer = [paintDeer(0), paintDeer(1)];
-  ICON.cane = iconCane(); ICON.oven = iconOven(); ICON.elf = iconElf();
+  SPR.snowman = [paintSnowman(0), paintSnowman(1)]; SPR.sack = paintSack();
+  ICON.cane = iconCane(); ICON.oven = iconOven(); ICON.elf = iconElf(); ICON.snowman = iconSnowman(); ICON.deer = iconDeer();
 }
