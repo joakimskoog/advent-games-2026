@@ -1,9 +1,9 @@
-# Day 12: Christmas Cookie Clicker
+# Day 12: Let It Dough
 
 **Genre:** cozy idle clicker · **Art:** low-fidelity pixel art, every pixel painted by code, warm Christmas light · **Play time:** about 4 to 8 minutes to the delivery, then as long as you like · **Platforms:** desktop and phone browsers, 60 fps
 
 ## Pitch
-Santa needs a million cookies by Christmas Eve. You start with a giant gingerbread cookie and a tiny snowed-in kitchen at the North Pole. Click the cookie to bake, spend cookies on upgrades, and watch the little kitchen grow into a busy, glowing cookie factory full of elves, until Santa's sleigh comes down to collect the delivery.
+*Let It Dough*: "Let It Snow" with cookie dough, for a snowed-in North Pole bakery. Santa needs a million cookies by Christmas Eve. You start with a giant gingerbread cookie and a tiny snowed-in kitchen at the North Pole. Click the cookie to bake, spend cookies on upgrades, and watch the little kitchen grow into a busy, glowing cookie factory full of elves, until Santa's sleigh comes down to collect the delivery.
 
 ## Feeling
 Cozy, satisfying, a little silly. The crunch and bounce of every click, numbers that roll up, a bakery that gets visibly busier: smoke from more chimneys, cookies flying up, elves carrying trays, mountains of cookies. Never stressful: no timer, no way to lose.

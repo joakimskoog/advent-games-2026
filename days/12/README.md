@@ -1,4 +1,4 @@
-# Day 12: Christmas Cookie Clicker
+# Day 12: Let It Dough
 
 A cozy idle clicker in code-drawn pixel art. Click a giant gingerbread cookie to bake, buy candy canes (stronger clicks), gingerbread ovens (cookies on their own), elf helpers (faster ovens), snowman bakers and the Reindeer Express (bigger bakers, discovered as you go), and catch the golden Christmas cookie for a frenzy. The tiny kitchen grows into a glowing North Pole cookie factory full of elves; at a million cookies the aurora lights up, *Jingle Bells* plays and Santa's sleigh swoops down to collect the delivery. One self-contained HTML file, raw WebGL with its own little engine, every pixel and sound made in code. Plays with a mouse, the keyboard (Space, 1 to 5, Enter, R) or taps on a phone.
 
