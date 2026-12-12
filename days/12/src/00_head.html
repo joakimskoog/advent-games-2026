@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0c1e">
+<link rel="icon" href="data:,">
+<title>Day 12: Christmas Cookie Clicker</title>
+<meta name="claude:search" content="A cozy Christmas idle clicker in code-drawn pixel art. Tap a giant gingerbread cookie to bake, buy candy canes for stronger clicks, gingerbread ovens, elf helpers, snowman bakers and the reindeer express, catch golden cookies for a frenzy, and grow a tiny North Pole kitchen into Santa's cookie factory until a million cookies light up the North Pole and Santa's sleigh arrives to Jingle Bells.">
+<style>
+  html, body { margin: 0; position: fixed; inset: 0; background: #0a0c1e; overflow: hidden; touch-action: none; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: #fff2d6; }
+  #gl { position: fixed; left: 0; top: 0; display: block; }
+  #gl.pick { cursor: pointer; }
+  #fatal { position: fixed; left: 0; right: 0; top: 40%; z-index: 20; display: none; text-align: center; font-size: 18px; padding: 12px 24px; background: #300; }
+  #safe { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+
+  /* ---------- the counter: cookies, per second, and how full Santa's sleigh is. layout() places it in the sky. ---------- */
+  #hud { position: fixed; z-index: 2; display: none; pointer-events: none; box-sizing: border-box; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; }
+  body.play #hud, body.pay #hud, body.results #hud { display: flex; }
+  body.port #hud { align-items: center; text-align: center; }
+  #count { display: flex; align-items: baseline; gap: .3em; white-space: nowrap; line-height: 1; }
+  #cv { display: inline-block; font-size: var(--cv, 34px); font-weight: 900; color: #fff2d6; font-variant-numeric: tabular-nums; letter-spacing: .01em; transform-origin: 30% 70%;
+    text-shadow: 0 3px 0 #6a2a1a, 0 5px 0 #140c24, 0 0 18px rgba(255,190,110,.35); }
+  body.port #cv { transform-origin: 50% 70%; }
+  #cl { font-size: var(--cl, 16px); font-weight: 800; color: #ffd86a; text-shadow: 0 2px 0 #140c24; }
+  #rate { font-size: var(--cl, 16px); font-weight: 700; color: #d8dcf0; text-shadow: 0 2px 0 #140c24; white-space: nowrap; }
+  #rate b { color: #fff2d6; font-variant-numeric: tabular-nums; }
+  #goal { display: flex; align-items: center; gap: 8px; margin-top: 3px; width: 100%; max-width: 21em; }
+  body.port #goal { justify-content: center; margin-left: auto; margin-right: auto; }
+  #goal .bar { flex: 1; height: 10px; border-radius: 6px; background: rgba(12,14,38,.82); box-shadow: 0 0 0 2px #140c24; overflow: hidden; min-width: 60px; }
+  #gbar { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #e2384a, #ffcc4d); border-radius: 6px; transition: width .25s; }
+  #glt { font-size: calc(var(--cl, 16px) * .85); font-weight: 800; color: #ffd86a; text-shadow: 0 2px 0 #140c24; white-space: nowrap; }
+  #fzt { display: none; font-size: var(--cl, 16px); font-weight: 900; color: #140c24; background: #ffcc4d; border-radius: 999px; padding: 1px 10px; margin-top: 3px; box-shadow: 0 0 16px rgba(255,204,77,.7); animation: fzp .5s ease-in-out infinite alternate; white-space: nowrap; }
+  #hud.fz #fzt { display: inline-block; }
+  @keyframes fzp { to { transform: scale(1.06); } }
+
+  /* ---------- the upgrade cards: a column of wide cards (roomy landscape), or a grid of compact ones: 3 + 2 under the
+     scene (portrait) or two columns beside it (a phone held sideways). placeHtml() picks; all are thumb-sized ---------- */
+  #cards { position: fixed; z-index: 3; display: none; box-sizing: border-box; padding: 8px; gap: 8px; flex-direction: column; justify-content: center; transition: opacity .5s; }
+  body.play #cards, body.pay #cards { display: flex; }
+  body.play #cards.grid, body.pay #cards.grid { display: grid; grid-auto-rows: minmax(0, 1fr); }
+  #cards.g6 { grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 6px 8px 8px; }
+  #cards.g6 .up { grid-column: span 2; }
+  #cards.g6 .up:nth-child(n+4) { grid-column: span 3; }
+  #cards.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #cards.g2 .up:nth-child(5) { grid-column: span 2; }
+  #cards.off { opacity: .35; pointer-events: none; }
+  .up { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: calc(54px * var(--k, 1)) 1fr; grid-template-rows: auto 1fr auto; column-gap: 10px; align-items: center;
+    max-height: 150px; font: inherit; color: #fff2d6; text-align: left; padding: 8px 12px 10px 10px; border: 0; border-radius: 16px; overflow: hidden; cursor: pointer; touch-action: manipulation;
+    background: linear-gradient(#2a1a2c, #1a1022); box-shadow: 0 0 0 2px #140c24, inset 0 2px 0 rgba(255,220,180,.1), inset 0 -4px 0 rgba(0,0,0,.3); opacity: .82; transition: opacity .2s, box-shadow .2s, transform .08s; }
+  /* compact: the icon (count on its corner) and the price on top, the name across the card, then what it does */
+  #cards.grid .up { max-height: none; grid-template-columns: calc(30px * var(--k, 1)) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 6px; row-gap: 3px; align-items: start; padding: 6px 8px 8px 7px; border-radius: 14px; }
+  .up.can { opacity: 1; background: linear-gradient(#3a2230, #241426); box-shadow: 0 0 0 2px #140c24, 0 0 0 4px rgba(255,204,77,.85), 0 0 18px rgba(255,204,77,.35), inset 0 2px 0 rgba(255,220,180,.16), inset 0 -4px 0 rgba(0,0,0,.3); }
+  .up:active { transform: scale(.97); }
+  .up canvas { grid-row: 1 / 4; width: calc(52px * var(--k, 1)); height: calc(52px * var(--k, 1)); image-rendering: pixelated; image-rendering: crisp-edges; position: relative; z-index: 1; }
+  #cards.grid .up canvas { grid-row: 1; grid-column: 1; width: calc(30px * var(--k, 1)); height: calc(30px * var(--k, 1)); }
+  .up .nm { font-size: calc(17px * var(--k, 1)); font-weight: 900; line-height: 1.05; position: relative; z-index: 1; text-shadow: 0 2px 0 #140c24; padding-right: 2.2em; }
+  #cards.grid .up .nm { grid-row: 2; grid-column: 1 / 3; font-size: calc(13.5px * var(--k, 1)); text-wrap: balance; padding-right: 0; }
+  .up .fx { font-size: calc(13.5px * var(--k, 1)); color: #d8dcf0; line-height: 1.15; position: relative; z-index: 1; align-self: start; padding-top: 2px; }
+  .up .fx small { display: block; font-size: .88em; color: #a8b0d0; }
+  #cards.grid .up .fx { grid-row: 3; grid-column: 1 / 3; font-size: calc(12px * var(--k, 1)); padding-top: 0; }
+  #cards.grid .up .fx small { display: none; }
+  .up .pr { display: flex; align-items: center; gap: 5px; font-size: calc(19px * var(--k, 1)); font-weight: 900; color: #ffd86a; position: relative; z-index: 1; font-variant-numeric: tabular-nums; text-shadow: 0 2px 0 #140c24; white-space: nowrap; }
+  #cards.grid .up .pr { grid-row: 1; grid-column: 2; align-self: center; justify-self: end; font-size: calc(17px * var(--k, 1)); }
+  .up:not(.can) .pr { color: #c8a8a0; }
+  .ck { display: inline-block; width: 1em; height: 1em; background-size: 100% 100%; image-rendering: pixelated; flex: none; }
+  .up .own { position: absolute; z-index: 2; right: 7px; top: 6px; min-width: 1.6em; padding: 1px 6px; box-sizing: border-box; text-align: center; border-radius: 999px; font-size: calc(14px * var(--k, 1)); font-weight: 900;
+    background: #fff2d6; color: #140c24; box-shadow: 0 0 0 2px #140c24; font-variant-numeric: tabular-nums; }
+  #cards.grid .up .own { right: auto; left: calc(7px + 30px * var(--k, 1) - 1.1em); top: calc(6px + 30px * var(--k, 1) - 1.2em); font-size: calc(11.5px * var(--k, 1)); padding: 0 5px; }
+  #cards.grid .up kbd { display: none; }
+  /* a card not discovered yet: a dark silhouette and ???; a card just discovered: a flash, and NEW until the first one is bought */
+  .up.lock { opacity: .6; cursor: default; }
+  .up.lock .nm { color: #a89cb8; letter-spacing: .12em; }
+  .up.lock .fx { color: #8a80a0; font-style: italic; }
+  .up.lock .own { display: none; }
+  .up.fresh .own { background: #ffcc4d; font-size: calc(10px * var(--k, 1)); letter-spacing: .03em; }
+  .up.new { animation: newc 1.3s; }
+  @keyframes newc { 0% { transform: scale(.92); filter: brightness(2.2); } 25% { transform: scale(1.07); filter: brightness(1.6); } 100% { transform: none; filter: none; } }
+  .up kbd { position: absolute; z-index: 2; right: 8px; bottom: 7px; font: inherit; font-size: 12px; font-weight: 800; color: #a8b0d0; border: 1px solid #5a5070; border-radius: 5px; padding: 0 5px; }
+  body.touch .up kbd { display: none; }
+  .fill { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: #ffcc4d; opacity: .55; transition: width .2s; }
+  .up.can .fill { opacity: 0; }
+  .up.bought { animation: bought .35s; }
+  @keyframes bought { 30% { transform: scale(1.06); filter: brightness(1.4); } }
+  .up.no { animation: no .3s; }
+  @keyframes no { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  /* ---------- the start card ---------- */
+  .cardx { position: fixed; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; text-align: center; overflow: auto;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) calc(18px + env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) calc(18px + env(safe-area-inset-left, 0px)); box-sizing: border-box;
+    background: radial-gradient(ellipse at 50% 45%, rgba(20,14,40,.6) 0%, rgba(8,6,18,.9) 80%); transition: opacity .6s; }
+  .cardx.hide { opacity: 0; pointer-events: none; }
+  .page { max-width: 34em; }
+  .day { font-size: clamp(15px, 3.4vmin, 21px); letter-spacing: .42em; text-transform: uppercase; margin: 0 0 4px; color: #ffcc4d; font-weight: 700; }
+  #card h1 { margin: 0 0 14px; line-height: .95; font-weight: 900; font-size: clamp(42px, 10vmin, 88px); letter-spacing: .01em; color: #fff2d6;
+    text-shadow: 0 4px 0 #8a3a1e, 0 8px 0 #140c24, 0 0 34px rgba(255,180,90,.4); text-wrap: balance; }
+  .goal { font-size: clamp(18px, 4.1vmin, 24px); line-height: 1.35; margin: 0 0 14px; text-wrap: balance; }
+  .goal b { color: #ffd86a; }
+  .ctl { font-size: clamp(16px, 3.7vmin, 21px); line-height: 1.45; margin: 0 0 8px; color: #d8dcf0; text-wrap: balance; }
+  .ctl b { color: #ffcc4d; }
+  .snd { font-size: clamp(15px, 3.2vmin, 18px); margin: 0 0 18px; color: #a8b0d0; text-wrap: balance; }
+  .cardx button, #res button { font: inherit; font-size: clamp(26px, 6.4vmin, 38px); font-weight: 800; color: #140c24; background: #ffcc4d; border: 0; border-radius: 999px;
+    padding: .45em 1.6em; box-shadow: 0 0 30px rgba(255,204,77,.45), inset 0 -5px 0 rgba(0,0,0,.2); cursor: pointer; touch-action: manipulation; }
+  .cardx button:active, #res button:active { transform: scale(.96); }
+  @media (max-height: 470px) { #card h1 { font-size: clamp(34px, 11vmin, 56px); margin-bottom: 8px; } .goal { font-size: 17px; margin-bottom: 8px; } .ctl { font-size: 15px; line-height: 1.3; margin-bottom: 4px; } .snd { margin-bottom: 10px; font-size: 14px; } .cardx button { font-size: 26px; } }
+
+  /* ---------- results: over the scene, the lit bakery around it ---------- */
+  #res { position: fixed; z-index: 5; box-sizing: border-box; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px;
+    transition: opacity .5s, transform .5s; }
+  #res.hide { opacity: 0; transform: translateY(24px); pointer-events: none; }
+  #res .box { background: rgba(20,12,30,.9); border-radius: 18px; box-shadow: 0 0 0 3px #140c24, 0 0 0 6px rgba(255,204,77,.5), 0 10px 40px rgba(0,0,0,.5); padding: .8em 1em 1em; width: 100%; max-width: 24em; box-sizing: border-box; }
+  #res .day { font-size: var(--rs, 15px); letter-spacing: .3em; margin-bottom: 2px; }
+  #res h2 { font-weight: 900; font-size: var(--rh, 36px); margin: 0 0 6px; line-height: 1; color: #fff2d6; text-shadow: 0 3px 0 #8a3a1e, 0 6px 0 #140c24; text-wrap: balance; }
+  #res .big { margin: 0; font-size: var(--rt, 18px); color: #d8dcf0; }
+  #res .big b { display: block; font-size: calc(var(--rh, 36px) * 1.35); line-height: 1.05; color: #ffd86a; font-weight: 900; text-shadow: 0 3px 0 #140c24, 0 0 18px rgba(255,204,77,.45); font-variant-numeric: tabular-nums; }
+  #res .sub { margin: 4px 0 0; font-size: var(--rt, 18px); color: #fff2d6; font-weight: 700; }
+  #res .sub .nb { color: #140c24; background: #ffd86a; border-radius: 999px; padding: .05em .55em; margin-left: .3em; font-weight: 900; white-space: nowrap; }
+  #res .hint { font-size: var(--rs, 15px); color: #a8b0d0; margin: 6px 0 12px; text-wrap: balance; }
+  #res .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  #res button { font-size: var(--rb, 26px); padding: .4em 1.2em; min-height: 50px; }
+  #res button.alt { background: #3a2c50; color: #fff2d6; box-shadow: 0 0 0 2px #140c24, inset 0 -4px 0 rgba(0,0,0,.25); font-size: calc(var(--rb, 26px) * .72); }
+  #res button kbd { font: inherit; font-size: .55em; opacity: .7; margin-left: .4em; font-weight: 700; }
+  body.touch #res button kbd { display: none; }
+  #perf { position: fixed; z-index: 9; left: 8px; bottom: 8px; display: none; font: 12px/1.3 monospace; background: rgba(0,0,0,.6); padding: 4px 8px; color: #9f9; pointer-events: none; }
+  #perf.on { display: block; }
+</style>
+</head>
+<body class="card">
+<canvas id="gl"></canvas>
+<div id="safe"></div>
+<div id="hud">
+  <div id="count"><b id="cv">0</b><span id="cl">cookies</span></div>
+  <div id="rate"><b id="rv">0</b> per second</div>
+  <div id="goal"><span class="bar"><i id="gbar"></i></span><span id="glt"><span id="gl2"></span></span></div>
+  <span id="fzt"></span>
+</div>
+<div id="cards">
+  <button class="up" id="c0"><canvas id="i0" width="24" height="24"></canvas><span class="nm">Candy Cane Clicker</span><span class="fx" id="x0"></span><span class="pr"><i class="ck"></i><span id="p0">15</span></span><span class="own" id="o0">0</span><kbd>1</kbd><span class="fill" id="fl0"></span></button>
+  <button class="up" id="c1"><canvas id="i1" width="24" height="24"></canvas><span class="nm">Gingerbread Oven</span><span class="fx" id="x1"></span><span class="pr"><i class="ck"></i><span id="p1">15</span></span><span class="own" id="o1">0</span><kbd>2</kbd><span class="fill" id="fl1"></span></button>
+  <button class="up" id="c2"><canvas id="i2" width="24" height="24"></canvas><span class="nm">Elf Helpers</span><span class="fx" id="x2"></span><span class="pr"><i class="ck"></i><span id="p2">120</span></span><span class="own" id="o2">0</span><kbd>3</kbd><span class="fill" id="fl2"></span></button>
+  <button class="up" id="c3"><canvas id="i3" width="24" height="24"></canvas><span class="nm" id="n3">Snowman Bakers</span><span class="fx" id="x3"></span><span class="pr"><i class="ck"></i><span id="p3">150</span></span><span class="own" id="o3">0</span><kbd>4</kbd><span class="fill" id="fl3"></span></button>
+  <button class="up" id="c4"><canvas id="i4" width="24" height="24"></canvas><span class="nm" id="n4">Reindeer Express</span><span class="fx" id="x4"></span><span class="pr"><i class="ck"></i><span id="p4">2,000</span></span><span class="own" id="o4">0</span><kbd>5</kbd><span class="fill" id="fl4"></span></button>
+</div>
+<div class="cardx" id="card">
+  <div class="page">
+    <p class="day">Day 12</p>
+    <h1>Christmas Cookie Clicker</h1>
+    <p class="goal">Run a tiny bakery at the North Pole. Bake <b>a million cookies</b> for Santa's Christmas delivery, and grow your little kitchen into <b>Santa's cookie factory</b>!</p>
+    <p class="ctl" id="ctl"></p>
+    <p class="snd">Ovens, snowmen and reindeer bake on their own; elves make ovens faster. Best with sound on.</p>
+    <button id="go">Click to start</button>
+  </div>
+</div>
+<div id="res" class="hide">
+  <div class="box">
+    <p class="day">Delivered!</p>
+    <h2>Christmas is saved!</h2>
+    <p class="big"><b id="resN">4:32</b><span>to bake a million cookies</span></p>
+    <p class="sub" id="resB"></p>
+    <p class="hint" id="resHint"></p>
+    <div class="btns"><button id="again">Keep baking<kbd>Enter</kbd></button><button id="over2" class="alt">Bake again<kbd>R</kbd></button></div>
+  </div>
+</div>
+<div id="perf"></div>
+<div id="fatal"></div>
+<script>
+'use strict';
