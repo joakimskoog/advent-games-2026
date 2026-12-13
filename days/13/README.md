@@ -23,7 +23,7 @@ It is one self-contained HTML file, written in raw WebGL2 with its own little en
     - Key frames are saved to `shots/`.
 - **Perf:** `npm run perf` makes the bot drive the whole route and payoff at phone landscape size (`-- --throttle 4` for a slow CPU).
 - **Music:** `node tools/music.mjs [secs] [from] [bpm]` renders the game's music through its own audio graph to `shots/music.wav` and prints its levels (`from`: `chorus0`, `deck2`, …).
-- **Cover:** `npm run cover` renders `cover.webp` (480x600) for the advent calendar door.
+- **Cover:** `npm run cover` renders `cover.webp` (480x600) for the advent calendar door: the van flying off the last ramp, frozen mid-air and framed low from the side, in the upper right where the open door and its label leave it visible. `--shot`, `--t` and `--rig` pick another moment and angle.
 - **Map:** `npm run map` draws `shots/map.png`; `-- --path` prints the road route's leg lengths.
 - **Dev:**
   - `dev.html` takes:
