@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b1230">
+<link rel="icon" href="data:,">
+<title>Day 13: Highway to Elf</title>
+<meta name="claude:search" content="An arcade Christmas delivery driving game in low-poly PS1-style 3D. Drive a little red van through a snowy night village and up mountain switchbacks, stopping at houses to collect wish lists and delivering them to Santa's workshop against the clock. Drift through corners, hop ramps, and earn up to three stars; plays with keyboard or touch buttons.">
+<style>
+  html, body { margin: 0; position: fixed; inset: 0; background: #0b1230; overflow: hidden; touch-action: none; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: #f6efe2; }
+  #gl { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+  /* ---- start card */
+  #card { position: fixed; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 18px calc(16px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box;
+    background: radial-gradient(ellipse at 50% 55%, rgba(8,14,40,.35) 0%, rgba(6,10,28,.82) 75%); transition: opacity .6s; cursor: pointer; }
+  #card.hide { opacity: 0; pointer-events: none; }
+  #card .page { max-width: 34em; }
+  #card .day { font-size: clamp(15px, 3.6vmin, 22px); letter-spacing: .42em; text-transform: uppercase; margin: 0 0 4px; color: #ffcf7a; font-weight: 700; }
+  #card h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(42px, 11.5vmin, 92px); font-weight: 700; line-height: 1; margin: 0 0 16px; color: #fff6e6;
+    text-shadow: 0 0 26px rgba(255,190,100,.45), 0 4px 0 #8a1c1c; letter-spacing: .01em; }
+  #card .goal { font-size: clamp(18px, 4.3vmin, 25px); line-height: 1.4; margin: 0 0 14px; color: #fff3df; }
+  #card .ctl { font-size: clamp(16px, 3.8vmin, 21px); line-height: 1.55; margin: 0 0 8px; color: #c9d3ee; }
+  #card .ctl b { color: #ffd27a; font-weight: 700; }
+  #card .snd { font-size: clamp(15px, 3.3vmin, 18px); margin: 0 0 20px; color: #8d9cc8; }
+  #card button, #end button { font: inherit; font-weight: 700; color: #2a0f08; background: #ffcf7a; border: 0; border-radius: 999px; cursor: pointer; touch-action: manipulation;
+    box-shadow: 0 0 30px rgba(255,180,90,.45), inset 0 -4px 0 rgba(0,0,0,.18); }
+  #card button { font-size: clamp(26px, 7vmin, 40px); padding: .55em 1.8em; }
+  #card button:active, #end button:active { transform: scale(.96); }
+  @media (max-height: 470px) { #card h1 { margin-bottom: 8px; font-size: clamp(36px, 13vmin, 64px); } #card .goal { margin-bottom: 6px; } #card .ctl { margin-bottom: 4px; } #card .snd { margin-bottom: 10px; } #card button { padding: .4em 1.6em; } }
+  /* ---- HUD */
+  #hud { position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .5s; }
+  #hud.on { opacity: 1; }
+  .panel { position: absolute; background: rgba(8,12,32,.62); border-radius: 12px; padding: 6px 12px; text-shadow: 0 2px 0 #000; }
+  #lists { left: calc(10px + env(safe-area-inset-left, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); display: flex; align-items: center; gap: 10px; }
+  #env { display: flex; gap: 4px; }
+  #env i { display: block; width: clamp(15px, 3.4vmin, 22px); height: clamp(11px, 2.4vmin, 15px); border-radius: 2px; border: 2px solid rgba(255,240,215,.45); box-sizing: border-box; }
+  #env i.got { background: #fff2d8; border-color: #ff5a4a; box-shadow: 0 0 8px rgba(255,210,140,.8); }
+  #clock { font-size: clamp(18px, 4.2vmin, 26px); font-weight: 700; font-variant-numeric: tabular-nums; color: #fff6e6; min-width: 3.1em; }
+  #goalbox { left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  #arrow { width: clamp(26px, 5.5vmin, 36px); height: clamp(26px, 5.5vmin, 36px); display: flex; align-items: center; justify-content: center; transition: none; }
+  #arrow svg { width: 100%; height: 100%; filter: drop-shadow(0 2px 0 #000); }
+  #goaltxt { font-size: clamp(16px, 3.8vmin, 22px); line-height: 1.15; }
+  #goaltxt small { display: block; font-size: .78em; color: #ffd27a; }
+  #speed { right: calc(10px + env(safe-area-inset-right, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); font-size: clamp(16px, 3.6vmin, 22px); font-variant-numeric: tabular-nums; text-align: right; min-width: 4.4em; }
+  #speed small { font-size: .7em; color: #b8c4e8; }
+  body.touch #speed { right: calc(68px + env(safe-area-inset-right, 0px)); }
+  @media (max-width: 560px) { #speed { display: none; } #goalbox { top: calc(58px + env(safe-area-inset-top, 0px)); } }
+  #prompt { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); display: none; align-items: center; gap: .5em; font-size: clamp(20px, 4.4vmin, 28px); font-weight: 700;
+    padding: .35em .9em; border-radius: 12px; background: rgba(8,12,32,.7); text-shadow: 0 2px 0 #000; white-space: nowrap; }
+  #prompt.on { display: flex; }
+  #prompt.fast { color: #ffb0a0; }
+  #prompt .key { display: inline-block; min-width: 1.3em; padding: .02em .3em; border: 2px solid #ffd27a; border-radius: 6px; color: #ffd27a; text-align: center; background: rgba(0,0,0,.5); }
+  body.touch #prompt { display: none !important; }
+  #toast { position: absolute; left: 50%; top: 28%; transform: translateX(-50%) scale(.9); text-align: center; font-size: clamp(22px, 5.4vmin, 36px); font-weight: 700; line-height: 1.2;
+    width: max-content; max-width: calc(100vw - 40px); color: #fff6e6; text-shadow: 0 3px 0 #000, 0 0 18px rgba(0,0,0,.6); opacity: 0; transition: opacity .3s, transform .3s; }
+    color: #fff; -webkit-text-stroke: 1.5px rgba(10,14,40,.85); paint-order: stroke fill; text-shadow: 0 3px 0 rgba(0,0,0,.7), 0 0 14px rgba(0,0,0,.5); opacity: 0; pointer-events: none; white-space: nowrap; }
+  #toast.on { opacity: 1; transform: translateX(-50%) scale(1); }
+  #toast small { display: block; font-size: .62em; font-weight: 400; color: #ffe0a8; margin-top: .2em; }
+  #hint { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); font-size: clamp(17px, 3.8vmin, 22px); padding: .3em .8em; border-radius: 10px; background: rgba(8,12,32,.7); opacity: 0; transition: opacity .4s; white-space: nowrap; }
+  #hint.on { opacity: 1; }
+  /* ---- touch pad */
+  #pad { position: fixed; inset: 0; z-index: 4; display: none; touch-action: none; }
+  body.touch #pad { display: block; }
+  body.touch.nopad #pad { display: none; }
+  .btn { position: absolute; display: flex; align-items: center; justify-content: center; flex-direction: column; box-sizing: border-box; border-radius: 22px; font-weight: 700; color: #fff6e6;
+    background: rgba(20,28,64,.42); border: 2px solid rgba(255,240,215,.42); text-shadow: 0 2px 0 rgba(0,0,0,.6); transition: transform .06s, background .06s; }
+  .btn.down { transform: scale(.94); background: rgba(255,207,122,.42); border-color: #ffd27a; }
+  .btn svg { width: 46%; height: 46%; }
+  .btn span { font-size: 15px; letter-spacing: .04em; margin-top: 2px; }
+  #b-left, #b-right { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 84px; height: 96px; }
+  #b-left { left: calc(14px + env(safe-area-inset-left, 0px)); }
+  #b-right { left: calc(108px + env(safe-area-inset-left, 0px)); }
+  #b-gas { right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 86px; height: 124px; background: rgba(40,120,70,.45); }
+  #b-brake { right: calc(110px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 76px; height: 76px; background: rgba(140,40,40,.42); }
+  #b-hb { right: calc(110px + env(safe-area-inset-right, 0px)); bottom: calc(104px + env(safe-area-inset-bottom, 0px)); width: 76px; height: 64px; border-radius: 18px; }
+  #b-act { left: 50%; bottom: calc(196px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); min-width: 170px; height: 64px; padding: 0 20px; border-radius: 32px;
+    font-size: 22px; color: #2a0f08; background: #ffcf7a; border: 0; box-shadow: 0 0 26px rgba(255,180,90,.6); display: none; }
+  #b-act.on { display: flex; }
+  #b-act.down { transform: translateX(-50%) scale(.94); }
+  #b-act.off { background: rgba(60,70,110,.8); color: #ffd0c0; box-shadow: none; font-size: 18px; }
+  #b-reset { right: calc(10px + env(safe-area-inset-right, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); width: 48px; height: 48px; border-radius: 14px; }
+  @media (orientation: landscape) and (max-height: 500px) { #b-act { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); } #b-left, #b-right { height: 86px; } #b-gas { height: 110px; } }
+  /* ---- end card */
+  #end { position: fixed; inset: 0; z-index: 7; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; box-sizing: border-box;
+    background: radial-gradient(ellipse at 50% 50%, rgba(8,14,40,.25) 0%, rgba(6,10,28,.75) 80%); opacity: 0; pointer-events: none; transition: opacity 1.2s; }
+  #end.on { opacity: 1; pointer-events: auto; }
+  #end > div { background: rgba(6,10,28,.55); border-radius: 24px; padding: clamp(14px, 3vmin, 28px) clamp(18px, 5vmin, 44px); box-shadow: 0 0 60px rgba(6,10,28,.6); }
+  #end h2 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(38px, 10vmin, 76px); margin: 0 0 10px; color: #fff6e6; text-shadow: 0 0 26px rgba(255,190,100,.5), 0 4px 0 #8a1c1c; }
+  #end p { font-size: clamp(18px, 4.3vmin, 25px); margin: 0 0 10px; color: #fff3df; }
+  #stars { font-size: clamp(36px, 9vmin, 60px); letter-spacing: .15em; color: #ffd24a; text-shadow: 0 0 20px rgba(255,200,80,.6); margin: 4px 0 4px; }
+  #stars .no { color: rgba(255,255,255,.22); text-shadow: none; }
+  #end .par { font-size: clamp(15px, 3.4vmin, 18px); color: #9fb0dc; margin-bottom: 20px; }
+  #end .row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  #end button { font-size: clamp(20px, 5vmin, 28px); padding: .5em 1.4em; }
+  #end button.alt { background: rgba(255,255,255,.14); color: #fff6e6; box-shadow: none; border: 2px solid rgba(255,240,215,.5); }
+  @media (max-height: 470px) { #end h2 { margin-bottom: 4px; } #end p { margin-bottom: 4px; } #end .par { margin-bottom: 10px; } }
+  #devhud { position: fixed; z-index: 9; left: 8px; bottom: 8px; display: none; font: 12px/1.3 monospace; background: rgba(0,0,0,.6); padding: 4px 8px; color: #9f9; pointer-events: none; white-space: pre; }
+  #devhud.on { display: block; }
+  #fatal { position: fixed; left: 0; right: 0; top: 40%; z-index: 10; display: none; text-align: center; font-size: 18px; padding: 0 24px; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud">
+  <div class="panel" id="lists"><div id="env"></div><div id="clock">0:00</div></div>
+  <div class="panel" id="goalbox"><div id="arrow"><svg viewBox="0 0 40 40"><path d="M20 3 L35 34 L20 26 L5 34 Z" fill="#ffd27a" stroke="#3a2008" stroke-width="2"/></svg></div><div id="goaltxt"></div></div>
+  <div class="panel" id="speed"><span id="kmh">0</span> <small>km/h</small></div>
+  <div id="prompt"><span class="key">E</span><span id="promptTxt"></span></div>
+  <div id="toast"></div>
+  <div id="hint"></div>
+</div>
+<div id="pad">
+  <div class="btn" id="b-left" data-k="left"><svg viewBox="0 0 40 40"><path d="M28 4 L8 20 L28 36 Z" fill="currentColor"/></svg></div>
+  <div class="btn" id="b-right" data-k="right"><svg viewBox="0 0 40 40"><path d="M12 4 L32 20 L12 36 Z" fill="currentColor"/></svg></div>
+  <div class="btn" id="b-gas" data-k="gas"><svg viewBox="0 0 40 40"><path d="M20 4 L36 24 L26 24 L26 36 L14 36 L14 24 L4 24 Z" fill="currentColor"/></svg><span>GAS</span></div>
+  <div class="btn" id="b-brake" data-k="brake"><span>BRAKE</span></div>
+  <div class="btn" id="b-hb" data-k="hb"><span>DRIFT</span></div>
+  <div class="btn" id="b-act" data-k="act">Collect</div>
+  <div class="btn" id="b-reset" data-k="reset"><svg viewBox="0 0 40 40"><path d="M20 6 A14 14 0 1 1 6.5 16 L2 16 L9 7 L16 16 L11.5 16 A9.5 9.5 0 1 0 20 10.5 Z" fill="currentColor"/></svg></div>
+</div>
+<div id="end"><div>
+  <h2>Merry Christmas!</h2>
+  <p id="endTxt"></p>
+  <div id="stars"></div>
+  <p class="par" id="par"></p>
+  <div class="row"><button id="again">Drive again</button><button id="keep" class="alt">Keep driving</button></div>
+</div></div>
+<div id="card">
+  <div class="page">
+    <p class="day">Day 13</p>
+    <h1>Highway to Elf</h1>
+    <p class="goal">Collect eight wish lists from the snowy village and the mountain cabins, then race them up the switchbacks to Santa's workshop.</p>
+    <p class="ctl" id="ctl"><b>W A S D</b> or <b>arrows</b> to drive · hold <b>Space</b> and steer to drift<br>Hit the ramps · <b>E</b> to collect when you stop by a house · <b>R</b> to reset</p>
+    <p class="snd">Best with sound on</p>
+    <button id="go">Click to start</button>
+  </div>
+</div>
+<div id="devhud"></div>
+<div id="fatal"></div>
+<script>
+'use strict';

@@ -1,0 +1,17 @@
+{
+  "name": "highway-to-elf",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/build.mjs && node tools/test.mjs",
+    "smoke": "node tools/smoke.mjs",
+    "perf": "node tools/perf.mjs",
+    "map": "node tools/map.mjs",
+    "cover": "node tools/build.mjs && node tools/cover.mjs",
+    "trailer": "node tools/build.mjs && node tools/trailer.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}
