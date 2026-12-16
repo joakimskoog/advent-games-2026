@@ -1,4 +1,4 @@
-# Day 16: Jingle Beats
+# Day 16: Tap Dancer
 
 A cozy three-button Christmas rhythm game in code-drawn pixel art. Santa's reindeer warm up for take-off on the North Pole runway to *Jingle Bells*, and you play the tune: ring the red, blue and green bells as they slide down three snowy tracks.
 - Ring in time and the team gets in step, the aurora brightens and the sleigh lifts off the snow.

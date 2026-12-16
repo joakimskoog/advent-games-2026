@@ -1,9 +1,9 @@
-# Day 16: Jingle Beats
+# Day 16: Tap Dancer
 
 **Genre:** cozy three-button rhythm game · **Art:** low-fidelity pixel art, every pixel painted by code, North Pole night · **Play time:** about a minute and a half a song · **Platforms:** desktop and phone browsers, 60 fps
 
 ## Pitch
-*Jingle Beats*: "Jingle Bells" with a beat. It's Christmas Eve on the North Pole runway, and Santa's reindeer warm up for take-off by stomping in time to the band. You play the tune: bells slide down three snowy tracks, and you ring each one as it reaches its ring. Ring in time and the team falls into step, and the sleigh slowly lifts off the snow. Keep it up to the last note and they fly off across the moon.
+*Tap Dancer*: Dancer is one of Santa's reindeer, and you tap to the beat. It's Christmas Eve on the North Pole runway, and Santa's reindeer warm up for take-off by stomping in time to the band. You play the tune: bells slide down three snowy tracks, and you ring each one as it reaches its ring. Ring in time and the team falls into step, and the sleigh slowly lifts off the snow. Keep it up to the last note and they fly off across the moon.
 
 ## Feeling
 Bouncy, warm and a little silly. A brass-and-bells Christmas band, hooves thumping on the beat, the aurora brightening as the team gets in step. Never harsh: a stray press is a small stumble and a snort, not a buzzer.

@@ -68,7 +68,7 @@ const installPlayer = (page, how, late = 0.012) => page.evaluate(({ how, late })
 // ---- the release build: title, card, dev links ignored, sound, the audio clock
 {
   const { ctx, page, errs, st } = await open(rel + '?at=end&bot=1&side=port', DESK);
-  ok((await page.title()) === 'Day 16: Jingle Beats', 'title is "Day 16: Jingle Beats"');
+  ok((await page.title()) === 'Day 16: Tap Dancer', 'title is "Day 16: Tap Dancer"');
   let s = await st(); ok(s.mode === 'card', 'the release build shows the start card and ignores dev links');
   ok((await page.textContent('#go')) === 'Click to start', 'desktop: "Click to start"');
   ok(!s.layout.portrait, 'the release build ignores ?side');
