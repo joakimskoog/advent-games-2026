@@ -1,0 +1,16 @@
+{
+  "name": "up-on-the-housetop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/build.mjs && node tools/test.mjs",
+    "smoke": "node tools/smoke.mjs",
+    "cover": "node tools/build.mjs && node tools/cover.mjs",
+    "routes": "node tools/route.mjs && node tools/build.mjs",
+    "fair": "node tools/route.mjs --fair"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}
