@@ -46,7 +46,7 @@ const waitRes = page => page.waitForFunction(() => !document.getElementById('res
 // ---- the release build: title, card, dev links ignored, sound, real keys, restart
 {
   const { ctx, page, errs, st } = await open(rel + '?skip=1&street=4&bot=route&side=port', DESK);
-  ok((await page.title()) === 'Day 18: Up on the Housetop', 'title is "Day 18: Up on the Housetop"');
+  ok((await page.title()) === 'Day 18: Hop on the Housetop', 'title is "Day 18: Hop on the Housetop"');
   let s = await st(); ok(s.mode === 'card' && s.street === 0 && !s.layout.portrait, 'the release build shows the start card at street 1 and ignores dev links');
   ok((await page.textContent('#go')).startsWith('Click to start'), 'desktop: "Click to start"');
   ok((await fits(page, '.cardx .page')).length === 0, 'start card fits at 1280x720');

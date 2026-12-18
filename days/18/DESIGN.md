@@ -1,9 +1,9 @@
-# Day 18: Up on the Housetop
+# Day 18: Hop on the Housetop
 
 **Genre:** cozy precision-lite platformer · **Art:** low-fidelity pixel art, every pixel painted by code, a sleeping town on Christmas Eve · **Play time:** 10 to 20 minutes for all six streets; longer for three stars on each · **Platforms:** desktop and phone browsers, 60 fps
 
 ## Pitch
-*Up on the Housetop*: the 1864 carol, played. It's Christmas Eve and the whole town is asleep. Santa has one sack and a lot of roofs. Land on every glowing chimney to drop its present down, then make it to the church bell by midnight.
+*Hop on the Housetop*: the 1864 carol *Up on the Housetop*, played. It's Christmas Eve and the whole town is asleep. Santa has one sack and a lot of roofs. Land on every glowing chimney to drop its present down, then make it to the church bell by midnight.
 
 ## Feeling
 Brisk, bouncy and forgiving. The music box plays the carol, boots crunch on snow and click on slate, and every delivery lights up the house below. You never lose: a fall puts Santa back on the last chimney he delivered to, a second later. The challenge is in going fast, not in surviving.

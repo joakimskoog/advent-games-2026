@@ -1,4 +1,4 @@
-# Day 18: Up on the Housetop
+# Day 18: Hop on the Housetop
 
 A cozy Christmas rooftop platformer in code-drawn pixel art. It's Christmas Eve and the town is asleep. Santa runs and jumps across the roofs, landing on every glowing chimney to drop a present down it, all the way to the church bell at midnight.
 - Six streets, 24 presents. Each street brings one new thing: icy roofs and slopes, chimney smoke to float up on, market awnings to bounce on, icicles and crumbling snow ledges, then the church tower. Each one is met first where a mistake costs nothing, then it matters, then a twist, then mixed with what came before.

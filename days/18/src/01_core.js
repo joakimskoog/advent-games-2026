@@ -1,5 +1,5 @@
 // =====================================================================================
-//  DAY 18: UP ON THE HOUSETOP  —  a cozy code-drawn pixel-art rooftop platformer.
+//  DAY 18: HOP ON THE HOUSETOP  —  a cozy code-drawn pixel-art rooftop platformer.
 //  Everything (pixels, light, particles, music and sound) is made by code in this file.
 //  Santa runs and jumps across the snowy roofs of a little town on Christmas Eve, lands on every
 //  glowing chimney to drop a present down it, and rings the church bell at midnight.
