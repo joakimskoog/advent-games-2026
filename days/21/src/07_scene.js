@@ -139,7 +139,7 @@ function drawHero() {
 }
 // the sled: it trails behind you on its rope, the wood stacked on it
 function sledUpdate(snap) {
-  const p = S.p, L = 11;
+  const p = S.p, L = 17;   // the rope: long enough that the sled (16 px) never covers you
   if (!VIEW.sled || snap) { VIEW.sled = { x: p.x + L, y: p.y }; return; }
   if (S.black > 0) return;
   const q = VIEW.sled;

@@ -31,7 +31,7 @@ window.devHook = () => {
   if (at === 'built') { ff(130); S.up = { axe: 1, stove: 1, warm: 1 }; S.p.x = CX - 14; S.p.y = 368; S.p.face = 0; S.box = { l: 2, b: 2 }; resetView(); G.bot = () => ({}); }
   if (at === 'lost') { ff(90); S.fuel = 0.5; S.box = { l: 0, b: 0 }; S.carry = { l: 0, b: 0 }; G.bot = () => ({}); }
   if (at === 'dawn' || at === 'won') { ff(TUNE.night - 4); S.p.x = CX - 4; S.p.y = CAB.y1 + 14; resetView(); G.bot = () => ({}); }
-  if (at === 'cover') { ff(276); S.goal = null; S.p.x = CX - 22; S.p.y = CAB.y1 + 46; S.p.face = 1; S.p.fx = -1; S.carry = { b: 1, l: 3 }; S.fuel = 80; S.warmth = 70; resetView(); G.bot = () => ({}); VIEW.cover = 1; }
+  if (at === 'cover') { ff(276); S.goal = null; S.p.x = CX - 22; S.p.y = CAB.y1 + 46; S.p.face = 1; S.p.fx = -1; S.carry = { b: 0, l: 4 }; S.up = { axe: 1, stove: 1, warm: 1 }; S.fires = [{ x: CX + 34, y: CAB.y1 + 62, life: 60 }]; S.fuel = 80; S.warmth = 70; resetView(); VIEW.sled = { x: S.p.x + 20, y: S.p.y + 3 }; G.bot = () => ({}); VIEW.cover = 1; }
   if (PARAMS.has('hud')) {
     $('perf').classList.add('on');
     setInterval(() => { const p = stats().perf; $('perf').textContent = `${p.fps} fps ${p.frameMs} ms (worst ${p.worstMs}) cpu ${p.cpuMs} | ${p.drawCalls} dc ${p.quads} q ${p.particles} p | ${p.res} x${p.dps}`; }, 500);
